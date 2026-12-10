@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crop fixer - DuwatBench (EECE 693)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#16181d; --panel:#1f2229; --line:#323744; --text:#e6e8ee; --dim:#9aa1b2; --accent:#4cc38a; --warn:#f2b84b; --bad:#ef6b6b; --box:#5ab0ff; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; }
+  #app { display:grid; grid-template-columns:270px 1fr 340px; grid-template-rows:auto 1fr; height:100%; }
+  header { grid-column:1/4; display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  button,select,input[type=text] { background:#2a2e38; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:inherit; }
+  button { cursor:pointer; } button:hover { background:#343947; }
+  button.primary { background:#2c6e51; border-color:#3b8d68; } button.primary:hover { background:#34825f; }
+  #status { color:var(--dim); margin-left:auto; }
+  #list { overflow:auto; background:var(--panel); border-right:1px solid var(--line); }
+  .item { padding:6px 10px; border-bottom:1px solid #2a2e38; cursor:pointer; display:flex; gap:6px; align-items:center; }
+  .item:hover { background:#272b35; } .item.sel { background:#2d3a4d; }
+  .item .id { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:9px; background:#3a3f4d; color:var(--dim); }
+  .tag.ed { background:#6a4d12; color:#ffd88a; } .tag.ok { background:#1f5a40; color:#9be8c3; } .tag.fl { background:#6b2b2b; color:#ffb4b4; } .tag.mb { background:#5a4a14; color:#ffd88a; }
+  .bad { color:#ff8a8a; font-weight:600; }
+  #stage { position:relative; overflow:auto; display:flex; align-items:center; justify-content:center; padding:12px; }
+  #wrap { position:relative; user-select:none; touch-action:none; line-height:0; }
+  #im { max-width:calc(100vw - 640px); max-height:calc(100vh - 110px); display:block; }
+  .bx { position:absolute; border:1px solid var(--box); background:rgba(90,176,255,.08); pointer-events:none; }
+  #crop { position:absolute; border:2px solid var(--accent); background:rgba(76,195,138,.10); cursor:move; box-shadow:0 0 0 9999px rgba(0,0,0,.45); }
+  .h { position:absolute; width:12px; height:12px; background:var(--accent); border:1px solid #0d3a27; border-radius:2px; }
+  .h[data-h=nw]{left:-7px;top:-7px;cursor:nwse-resize}.h[data-h=n]{left:calc(50% - 6px);top:-7px;cursor:ns-resize}.h[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}
+  .h[data-h=e]{right:-7px;top:calc(50% - 6px);cursor:ew-resize}.h[data-h=se]{right:-7px;bottom:-7px;cursor:nwse-resize}.h[data-h=s]{left:calc(50% - 6px);bottom:-7px;cursor:ns-resize}
+  .h[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}.h[data-h=w]{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
+  #side { background:var(--panel); border-left:1px solid var(--line); padding:12px; overflow:auto; }
+  #side h3 { margin:14px 0 6px; font-size:13px; color:var(--dim); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  #prev { width:316px; height:200px; border:1px solid var(--line); background:#000 no-repeat; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  kbd { background:#2a2e38; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:12px; }
+  .dim { color:var(--dim); } .warn { color:var(--warn); } .arabic { direction:rtl; font-size:16px; line-height:1.6; }
+  #msg { padding:30px; color:var(--dim); text-align:center; line-height:1.6; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Crop fixer</h1>
+    <select id="mode" title="Which images to list">
+      <option value="sus">Suspected bad crops (high first)</option>
+      <option value="high">High priority only</option>
+      <option value="all">All images</option>
+      <option value="review">Basic metadata flags</option>
+      <option value="edited">Edited by me</option>
+      <option value="todo">Not reviewed yet</option>
+    </select>
+    <select id="style"><option value="">All styles</option></select>
+    <input type="text" id="q" placeholder="search image id" size="16">
+    <button id="prevBtn">&larr; Prev</button>
+    <button id="nextBtn">Next &rarr;</button>
+    <button id="exportBtn" class="primary">Download my fixes</button>
+    <button id="importBtn">Load saved fixes</button>
+    <input type="file" id="importFile" accept=".json" hidden>
+    <span id="status">Loading dataset...</span>
+  </header>
+  <aside id="list"></aside>
+  <section id="stage">
+    <div id="msg">Loading the dataset index from Hugging Face (needs internet). The first images appear after the first page of 100.</div>
+    <div id="wrap" hidden>
+      <img id="im" alt="">
+      <div id="boxes"></div>
+      <div id="crop">
+        <div class="h" data-h="nw"></div><div class="h" data-h="n"></div><div class="h" data-h="ne"></div><div class="h" data-h="e"></div>
+        <div class="h" data-h="se"></div><div class="h" data-h="s"></div><div class="h" data-h="sw"></div><div class="h" data-h="w"></div>
+      </div>
+    </div>
+  </section>
+  <aside id="side">
+    <div id="info" class="dim">Pick an image from the list.</div>
+    <h3>Crop preview (what the model will see)</h3>
+    <div id="prev"></div>
+    <div id="cropInfo" class="dim" style="margin-top:6px"></div>
+    <h3>Actions</h3>
+    <div class="row">
+      <button id="resetBtn">Reset to automatic crop <kbd>R</kbd></button>
+      <button id="fullBtn">Use full image <kbd>F</kbd></button>
+      <button id="okBtn" class="primary">Mark OK + next <kbd>Enter</kbd></button>
+      <button id="boxBtn">Show/hide annotated boxes <kbd>B</kbd></button>
+    </div>
+    <h3>How to use</h3>
+    <div class="dim">
+      Green rectangle = the crop used for training. Drag it to move, drag the squares to resize, or drag on an empty part of the image to draw a new one.
+      Blue rectangles are the dataset's annotated text boxes (for reference).
+      <br><br>
+      <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> or <kbd>J</kbd>/<kbd>K</kbd> move between images.
+      Your edits save automatically in this browser. Use <b>Download my fixes</b> to get a file (also a good backup). Send me that file.
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+const API = "https://datasets-server.huggingface.co/rows?dataset=MBZUAI%2FDuwatBench&config=default&split=train";
+const PAGE = 100, LS = "cropfixer_v1";
+let rows = [], total = 0, edits = {}, reviewed = {}, vis = [], cur = -1, showBoxes = true, scale = 1, drag = null;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const keyOf = r => r.key;
+
+/* ---------- storage ---------- */
+function loadStore() { try { const s = JSON.parse(localStorage.getItem(LS) || "{}"); edits = s.edits || {}; reviewed = s.reviewed || {}; } catch (e) {} }
+function saveStore() { try { localStorage.setItem(LS, JSON.stringify({ edits, reviewed })); } catch (e) {} }
+
+/* ---------- automatic crop (same rule as the training pipeline) ---------- */
+function autoCrop(r) {
+  const b = r.boxes || [];
+  if (!b.length) return [0, 0, r.W, r.H];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y, w, h] of b) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+  const mw = 0.08 * (x1 - x0), mh = 0.08 * (y1 - y0);
+  x0 = clamp(x0 - mw, 0, r.W); y0 = clamp(y0 - mh, 0, r.H); x1 = clamp(x1 + mw, 0, r.W); y1 = clamp(y1 + mh, 0, r.H);
+  if ((x1 - x0) * (y1 - y0) / (r.W * r.H) < 0.01) return [0, 0, r.W, r.H];
+  return [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)];
+}
+/* Auto-scan of all 1,272 images (keyed by dataset row index): H = high priority, M = maybe.
+   Digits index AUTO_R. Heuristic only: it can miss bad crops and flag good ones. */
+const AUTO_R = ["text may continue outside the crop","more text-like detail outside the crop than inside","crop has little detail (mostly background?)","very wide crop","very tall crop","tiny crop, whole image used","annotation box outside image"];
+const AUTO = {"5":"M1","25":"M0","27":"H0","32":"M0","40":"M0","49":"H12","57":"H0","66":"H0","67":"M3","68":"M3","80":"M4","94":"M0","99":"M3","111":"M0","116":"H5","118":"H0","119":"M1","124":"M4","131":"M4","133":"M4","136":"H0","144":"H01","160":"M4","164":"H52","179":"M4","182":"M4","188":"M1","189":"H012","191":"H02","201":"M4","205":"H01","206":"H02","209":"M4","215":"M0","217":"M4","225":"H0","227":"H3","242":"M0","246":"H02","251":"M3","268":"M0","273":"M4","291":"H01","302":"H3","316":"H0","317":"H0","320":"H0","324":"H0","325":"M1","331":"H3","332":"M3","335":"M3","343":"M0","346":"H3","348":"H3","349":"M3","355":"H012","363":"M0","365":"M1","372":"H3","380":"H3","382":"H602","395":"M3","399":"M3","400":"H3","407":"H0","420":"H0","422":"M3","423":"M2","432":"H0","435":"M0","441":"H02","447":"H012","452":"H012","456":"H01","471":"H02","487":"H12","489":"M0","493":"H02","498":"H3","499":"H0","508":"H012","512":"H02","513":"M3","536":"M1","545":"M3","549":"M3","550":"M2","551":"H02","552":"M3","553":"M3","556":"M0","577":"M0","582":"H0","592":"M3","593":"H3","609":"H0","618":"H0","621":"H0","649":"H0","655":"M1","657":"H02","663":"H0","666":"H3","673":"H012","681":"H0","683":"M3","694":"M2","707":"H0","740":"H3","749":"M0","750":"H0","752":"M0","756":"H0","759":"H0","762":"M0","769":"H0","770":"H012","773":"M3","774":"M3","775":"H0","778":"M3","784":"M3","785":"M3","786":"M3","787":"M3","789":"H03","790":"H013","791":"M3","792":"H03","795":"M3","803":"H0123","804":"H02","807":"H01","822":"M1","837":"H5","838":"M3","846":"M3","876":"H012","877":"H02","881":"H0","882":"H0","899":"M3","901":"H012","909":"M3","913":"M0","916":"H01","920":"M3","929":"H0","947":"H012","950":"H0","951":"M1","957":"H0","962":"M1","963":"M1","971":"M0","974":"M4","1006":"H02","1047":"M0","1048":"M0","1054":"H0","1061":"M0","1089":"M0","1091":"M3","1107":"H5","1124":"M1","1131":"M3","1135":"H0","1151":"H02","1153":"M0","1155":"H12","1159":"H012","1178":"M0","1180":"H0","1182":"H0","1185":"H012","1213":"M3","1223":"M0","1225":"H02","1238":"M1","1239":"M1","1253":"H012","1258":"M0","1260":"M0"};
+function autoOf(r) { const v = AUTO[r.i]; return v ? { hi: v[0] === "H", why: [...v.slice(1)].map(c => AUTO_R[+c]) } : null; }
+function flagsOf(r) {
+  if (r._flags) return r._flags;
+  const f = [], b = r.boxes || [];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, out = false;
+  for (const [x, y, w, h] of b) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); if (x + w > r.W + 1 || y + h > r.H + 1 || x < -1 || y < -1) out = true; }
+  if (!b.length) f.push("no boxes");
+  else {
+    if (out) f.push("box outside image");
+    if ((x1 - x0) * (y1 - y0) / (r.W * r.H) < 0.01) f.push("tiny crop");
+    const a = (x1 - x0) / Math.max(1, y1 - y0);
+    if (a > 4) f.push("very wide"); if (a < 0.25) f.push("very tall");
+    const cover = (x1 - x0) * (y1 - y0) / (r.W * r.H);
+    if (cover > 0.97) f.push("crop = whole image");
+  }
+  return (r._flags = f);
+}
+const cropOf = r => edits[keyOf(r)] || autoCrop(r);
+
+/* ---------- data loading ---------- */
+async function fetchPage(p) {
+  const res = await fetch(`${API}&offset=${p * PAGE}&length=${PAGE}`);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json(); total = j.num_rows_total || total;
+  return j.rows.map(o => ({ i: o.row_idx, id: o.row.image_id, style: o.row.style, category: o.row.category, W: o.row.image.width, H: o.row.image.height,
+    boxes: o.row.bboxes || [], text: o.row.text || [], src: o.row.image.src, page: p }));
+}
+async function loadAll() {
+  try {
+    let p = 0;
+    while (true) {
+      const part = await fetchPage(p);
+      for (const r of part) { r.key = r.id; rows[r.i] = r; }
+      const seen = new Map(); for (const r of rows) if (r) { if (seen.has(r.id) && seen.get(r.id) !== r.i) r.key = r.id + "#" + r.i; seen.set(r.id, r.i); }
+      $("status").textContent = `Loaded ${rows.filter(Boolean).length} / ${total}`;
+      if (p === 0) { buildStyles(); $("msg").textContent = "Pick an image from the list."; refreshList(true); }
+      else refreshList(false);
+      if ((p + 1) * PAGE >= total) break;
+      p++;
+    }
+    $("status").textContent = `${total} images loaded`;
+    updateStatus();
+  } catch (e) {
+    $("status").textContent = "Could not load the dataset: " + e.message;
+    $("msg").innerHTML = "Could not reach Hugging Face (" + e.message + "). Check your internet connection and reload this page. Your saved fixes are kept.";
+  }
+}
+async function refreshSrc(r) { const part = await fetchPage(r.page); for (const n of part) { if (rows[n.i]) rows[n.i].src = n.src; } return r.src; }
+
+/* ---------- list ---------- */
+function buildStyles() {
+  const s = [...new Set(rows.filter(Boolean).map(r => r.style))].sort();
+  $("style").innerHTML = '<option value="">All styles</option>' + s.map(x => `<option>${x}</option>`).join("");
+}
+function matches(r) {
+  const m = $("mode").value, st = $("style").value, q = $("q").value.trim().toLowerCase();
+  if (st && r.style !== st) return false;
+  if (q && !r.id.toLowerCase().includes(q)) return false;
+  if (m === "sus") return !!autoOf(r);
+  if (m === "high") { const a = autoOf(r); return !!a && a.hi; }
+  if (m === "review") return flagsOf(r).length > 0 || !!edits[keyOf(r)];
+  if (m === "edited") return !!edits[keyOf(r)];
+  if (m === "todo") return !reviewed[keyOf(r)];
+  return true;
+}
+function refreshList(select) {
+  const keep = cur >= 0 && rows[cur] ? rows[cur].i : -1;
+  vis = rows.filter(Boolean).filter(matches).map(r => r.i);
+  if ($("mode").value === "sus") vis.sort((a, b) => (autoOf(rows[b]).hi - autoOf(rows[a]).hi) || (a - b));
+  const el = $("list"); el.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  for (const i of vis) {
+    const r = rows[i], k = keyOf(r), d = document.createElement("div");
+    d.className = "item" + (i === keep ? " sel" : ""); d.dataset.i = i;
+    let tags = "";
+    if (edits[k]) tags += '<span class="tag ed">edited</span>';
+    if (reviewed[k]) tags += '<span class="tag ok">ok</span>';
+    const au = autoOf(r);
+    if (au && !edits[k] && !reviewed[k]) tags += au.hi ? '<span class="tag fl">check</span>' : '<span class="tag mb">maybe</span>';
+    else if (flagsOf(r).length && !edits[k] && !reviewed[k] && !au) tags += '<span class="tag mb">meta</span>';
+    d.innerHTML = `<span class="id" title="${r.id}">${r.id}</span><span class="tag">${r.style}</span>${tags}`;
+    d.onclick = () => select_(i);
+    frag.appendChild(d);
+  }
+  el.appendChild(frag);
+  if (select && vis.length && keep < 0) select_(vis[0]);
+  updateStatus();
+}
+function updateStatus() {
+  const n = Object.keys(edits).length, ok = Object.keys(reviewed).length;
+  if (total && rows.filter(Boolean).length === total) $("status").textContent = `${total} images | ${vis.length} listed | ${n} edited | ${ok} marked OK`;
+}
+
+/* ---------- viewer ---------- */
+function select_(i) {
+  cur = i; const r = rows[i];
+  document.querySelectorAll(".item").forEach(e => e.classList.toggle("sel", +e.dataset.i === i));
+  const sel = document.querySelector(".item.sel"); if (sel) sel.scrollIntoView({ block: "nearest" });
+  $("msg").hidden = true; $("wrap").hidden = false;
+  const im = $("im"); let retried = false;
+  im.onload = () => { layout(); };
+  im.onerror = async () => { if (retried) return; retried = true; try { im.src = await refreshSrc(r); } catch (e) {} };
+  im.src = r.src;
+  const f = flagsOf(r);
+  $("info").innerHTML = `<b>${r.id}</b> <span class="tag">${r.style}</span> <span class="dim">${r.category || ""}</span><br>
+    <span class="dim">${r.W} x ${r.H} px, ${r.boxes.length} annotated box(es)</span>
+    ${autoOf(r) ? `<br><span class="${autoOf(r).hi ? "bad" : "warn"}">Auto-check (${autoOf(r).hi ? "HIGH" : "maybe"}): ${autoOf(r).why.join("; ")}</span>` : ""}
+    ${f.length ? `<br><span class="warn">Metadata: ${f.join(", ")}</span>` : ""}
+    <div class="arabic">${(r.text || []).map(t => t).join("<br>")}</div>`;
+}
+function layout() {
+  const r = rows[cur], im = $("im"); if (!r) return;
+  scale = im.clientWidth / r.W;
+  const bx = $("boxes"); bx.innerHTML = "";
+  bx.style.display = showBoxes ? "block" : "none";
+  for (const [x, y, w, h] of r.boxes) {
+    const d = document.createElement("div"); d.className = "bx";
+    d.style.cssText = `left:${x * scale}px;top:${y * scale}px;width:${w * scale}px;height:${h * scale}px`; bx.appendChild(d);
+  }
+  drawCrop();
+}
+function drawCrop() {
+  const r = rows[cur]; if (!r) return;
+  const [x0, y0, x1, y1] = cropOf(r), c = $("crop");
+  c.style.left = x0 * scale + "px"; c.style.top = y0 * scale + "px"; c.style.width = (x1 - x0) * scale + "px"; c.style.height = (y1 - y0) * scale + "px";
+  const cw = x1 - x0, ch = y1 - y0, s = Math.min(316 / cw, 200 / ch), p = $("prev");
+  p.style.backgroundImage = `url("${r.src}")`;
+  p.style.backgroundSize = `${r.W * s}px ${r.H * s}px`;
+  p.style.backgroundPosition = `${-x0 * s}px ${-y0 * s}px`;
+  p.style.width = cw * s + "px"; p.style.height = ch * s + "px";
+  $("cropInfo").textContent = `Crop: x ${x0}-${x1}, y ${y0}-${y1} (${cw} x ${ch} px, ${(100 * cw * ch / (r.W * r.H)).toFixed(0)}% of image)` + (edits[keyOf(r)] ? " - edited" : " - automatic");
+}
+function setCrop(c) {
+  const r = rows[cur]; edits[keyOf(r)] = c.map(Math.round);
+  reviewed[keyOf(r)] = true;
+  saveStore(); drawCrop();
+}
+function resetCrop() { const r = rows[cur]; delete edits[keyOf(r)]; saveStore(); drawCrop(); refreshKeep(); }
+function fullImage() { const r = rows[cur]; setCrop([0, 0, r.W, r.H]); refreshKeep(); }
+function refreshKeep() { const c = cur; refreshList(false); if (c >= 0) { document.querySelectorAll(".item").forEach(e => e.classList.toggle("sel", +e.dataset.i === c)); } }
+function move(d) {
+  const p = vis.indexOf(cur); const n = clamp((p < 0 ? 0 : p) + d, 0, vis.length - 1);
+  if (vis.length) select_(vis[n]);
+}
+function okNext() { const r = rows[cur]; if (!r) return; reviewed[keyOf(r)] = true; saveStore(); const p = vis.indexOf(cur); refreshKeep(); move(1); if (vis.indexOf(cur) === p && $("mode").value === "todo") refreshList(true); }
+
+/* ---------- mouse editing ---------- */
+const wrap = $("wrap");
+wrap.addEventListener("pointerdown", e => {
+  const r = rows[cur]; if (!r) return;
+  const rect = $("im").getBoundingClientRect();
+  const px = (e.clientX - rect.left) / scale, py = (e.clientY - rect.top) / scale;
+  const h = e.target.dataset && e.target.dataset.h ? e.target.dataset.h : (e.target.id === "crop" ? "move" : "new");
+  drag = { h, sx: e.clientX, sy: e.clientY, start: cropOf(r).slice(), px, py };
+  if (h === "new") drag.start = [clamp(px, 0, r.W), clamp(py, 0, r.H), clamp(px, 0, r.W), clamp(py, 0, r.H)];
+  wrap.setPointerCapture(e.pointerId); e.preventDefault();
+});
+wrap.addEventListener("pointermove", e => {
+  if (!drag) return; const r = rows[cur];
+  const dx = (e.clientX - drag.sx) / scale, dy = (e.clientY - drag.sy) / scale; let [x0, y0, x1, y1] = drag.start;
+  const rect = $("im").getBoundingClientRect(), px = clamp((e.clientX - rect.left) / scale, 0, r.W), py = clamp((e.clientY - rect.top) / scale, 0, r.H);
+  if (drag.h === "move") { const w = x1 - x0, hh = y1 - y0; x0 = clamp(x0 + dx, 0, r.W - w); y0 = clamp(y0 + dy, 0, r.H - hh); x1 = x0 + w; y1 = y0 + hh; }
+  else if (drag.h === "new") { x0 = Math.min(drag.px, px); x1 = Math.max(drag.px, px); y0 = Math.min(drag.py, py); y1 = Math.max(drag.py, py); }
+  else {
+    if (drag.h.includes("w")) x0 = clamp(x0 + dx, 0, x1 - 10);
+    if (drag.h.includes("e")) x1 = clamp(x1 + dx, x0 + 10, r.W);
+    if (drag.h.includes("n")) y0 = clamp(y0 + dy, 0, y1 - 10);
+    if (drag.h.includes("s")) y1 = clamp(y1 + dy, y0 + 10, r.H);
+  }
+  if (drag.h === "new" && (x1 - x0 < 10 || y1 - y0 < 10)) return;
+  edits[keyOf(r)] = [x0, y0, x1, y1].map(Math.round); drawCrop();
+});
+wrap.addEventListener("pointerup", e => {
+  if (!drag) return; const r = rows[cur]; const moved = Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3; drag = null;
+  if (!moved) { if (!edits[keyOf(r)] || true) { /* a click without dragging changes nothing */ const k = keyOf(r); const a = autoCrop(r), c = edits[k]; if (c && a.every((v, i) => v === c[i])) delete edits[k]; } }
+  else { reviewed[keyOf(r)] = true; }
+  saveStore(); drawCrop(); refreshKeep();
+});
+
+/* ---------- buttons, keys, export ---------- */
+$("resetBtn").onclick = resetCrop; $("fullBtn").onclick = fullImage; $("okBtn").onclick = okNext;
+$("boxBtn").onclick = () => { showBoxes = !showBoxes; $("boxes").style.display = showBoxes ? "block" : "none"; };
+$("prevBtn").onclick = () => move(-1); $("nextBtn").onclick = () => move(1);
+["mode", "style"].forEach(id => $(id).onchange = () => refreshList(true)); $("q").oninput = () => refreshList(true);
+window.addEventListener("resize", layout);
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowright" || k === "k") move(1); else if (k === "arrowleft" || k === "j") move(-1);
+  else if (k === "r") resetCrop(); else if (k === "f") fullImage(); else if (k === "b") $("boxBtn").click(); else if (e.key === "Enter") okNext();
+});
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+$("exportBtn").onclick = () => {
+  const out = { tool: "crop_fixer_v1", dataset: "MBZUAI/DuwatBench", created: new Date().toISOString(), box_format: "x0,y0,x1,y1 in original image pixels", edits: {}, reviewed: Object.keys(reviewed) };
+  for (const r of rows) if (r && edits[r.key]) out.edits[r.id] = { crop: edits[r.key], row: r.i, width: r.W, height: r.H, style: r.style };
+  download("crop_fixes.json", JSON.stringify(out, null, 1), "application/json");
+  let csv = "image_id,row,x0,y0,x1,y1\n"; for (const r of rows) if (r && edits[r.key]) csv += `${r.id},${r.i},${edits[r.key].join(",")}\n`;
+  setTimeout(() => download("crop_fixes.csv", csv, "text/csv"), 400);
+};
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const byId = new Map(rows.filter(Boolean).map(r => [r.id, r.key]));
+    for (const [id, v] of Object.entries(j.edits || {})) { const k = byId.get(id) || id; edits[k] = v.crop; }
+    for (const id of j.reviewed || []) reviewed[byId.get(id) || id] = true;
+    saveStore(); refreshList(false); if (cur >= 0) drawCrop();
+  } catch (err) { alert("That file could not be read: " + err.message); }
+  e.target.value = "";
+};
+
+loadStore(); loadAll();
+</script>
+</body>
+</html>

@@ -1,16 +1,16 @@
 """EECE 693 / DuwatBench: experiment library (fine-tuning, augmentation variants, line crops, CV runner, summaries).
 
-Load after prep.py has produced manifest_frozen.csv and the arrays:
-    exec(open('/content/work/lib.py').read(), globals())
-Run a resumable queue in a background thread (results -> cv_exp.csv, probabilities -> oof_<name>_s<seed>_f<fold>.npy):
+Load after prep.py has produced work/manifest_frozen.csv and the arrays (paths relative to the repo root):
+    exec(open('code/lib.py').read(), globals())
+Run a resumable queue in the cell (results -> cv_exp.csv, probabilities -> oof_<name>_s<seed>_f<fold>.npy; progress printed and logged):
     jobs = [(CFGS[n], s) for s in (0, 1, 2) for n in ['base224']]
-    threading.Thread(target=run_queue, args=(jobs,), daemon=True).start()
+    run_queue(jobs)
 Then summarize(names, 'base224') gives pooled dev macro-F1 and the paired group-bootstrap difference vs the base config.
 """
-import os, time, json, traceback, threading, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
+import os, time, json, traceback, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
 from torchvision.ops import roi_align
 from sklearn.metrics import f1_score, balanced_accuracy_score
-W = '/content/work'; dev = 'cuda'
+W = 'work'; dev = 'cuda'   # W: generated files, relative to the repo root
 IMN = (torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1), torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
 CLP = (torch.tensor([0.4815, 0.4578, 0.4082]).view(1, 3, 1, 1), torch.tensor([0.2686, 0.2613, 0.2758]).view(1, 3, 1, 1))
 _gk = None
@@ -60,12 +60,18 @@ def prep(xb, cfg, train, norm):
     if cfg.get('gray'): x = lum(x)
     return (x - norm[0].to(dev)) / norm[1].to(dev)
 
+# Holdout images left out of holdout scoring (the frozen split itself is unchanged; they are still never trained on).
+HOLDOUT_EXCLUDE = {'5_124.jpg': 'same image as dev 1_34.jpg (manual duplicate review, LEAK: holdout vs dev); alef wasla kept them in different groups'}
 DATA = {}
 def data():
     if DATA: return DATA
     man = pd.read_csv(W + '/manifest_frozen.csv', keep_default_na=False)
+    if os.path.exists(W + '/groups_manual.csv'):   # frozen groups merged along the manual duplicate review (prep.manual_duplicates)
+        gm = pd.read_csv(W + '/groups_manual.csv', keep_default_na=False).set_index('image_id').group_manual.astype(str)
+        man['group'] = man.image_id.map(gm).fillna(man.group.astype(str))
     classes = sorted(man['style'].unique()); cidx = {c: i for i, c in enumerate(classes)}
     DATA.update(man=man, classes=classes, y=np.array([cidx[s] for s in man['style']]), devm=man.holdout.values == 0,
+        hom=(man.holdout.values == 1) & ~man.image_id.isin(list(HOLDOUT_EXCLUDE)).values,   # holdout scoring mask: 240 images
         folds={s: pd.to_numeric(man['fold_s%d' % s], errors='coerce').fillna(-1).astype(int).values for s in range(5)}, arr={})
     if os.path.exists(W + '/lines.csv'): DATA['lines'] = pd.read_csv(W + '/lines.csv')
     return DATA
@@ -132,6 +138,7 @@ def run_one(cfg, seed, k):
 def run_queue(jobs, out_csv=None, logname='exp.log'):
     out_csv = out_csv or W + '/cv_exp.csv'; D = data(); y = D['y']
     def Lg(*a):
+        print(*a, flush=True)
         with open(W + '/' + logname, 'a') as fh: print(*a, file=fh, flush=True)
     try:
         done = set()
@@ -146,7 +153,7 @@ def run_queue(jobs, out_csv=None, logname='exp.log'):
                 pd.DataFrame([dict(config=cfg['name'], seed=seed, fold=k, macroF1=f1_score(yy, p, average='macro'), balacc=balanced_accuracy_score(yy, p), acc=(p == yy).mean(), secs=round(time.time() - t0, 1))]).to_csv(out_csv, mode='a', header=not os.path.exists(out_csv), index=False)
                 Lg('done', cfg['name'], seed, k, round(f1_score(yy, p, average='macro'), 3), round(time.time() - t0))
         Lg('QUEUE DONE')
-    except Exception: Lg(traceback.format_exc())
+    except Exception: Lg(traceback.format_exc()); raise
 
 def load_oof(name, seed):
     D = data(); N = len(D['man']); P = np.full((N, 6), np.nan)

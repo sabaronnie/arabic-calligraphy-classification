@@ -1,7 +1,7 @@
 """EECE 693 / DuwatBench: experiment library (fine-tuning, augmentation variants, line crops, CV runner, summaries).
 
-Load after prep.py has produced manifest_frozen.csv and the arrays:
-    exec(open('/content/work/lib.py').read(), globals())
+Load after prep.py has produced work/manifest_frozen.csv and the arrays (paths relative to the repo root):
+    exec(open('code/lib.py').read(), globals())
 Run a resumable queue in a background thread (results -> cv_exp.csv, probabilities -> oof_<name>_s<seed>_f<fold>.npy):
     jobs = [(CFGS[n], s) for s in (0, 1, 2) for n in ['base224']]
     threading.Thread(target=run_queue, args=(jobs,), daemon=True).start()
@@ -10,7 +10,7 @@ Then summarize(names, 'base224') gives pooled dev macro-F1 and the paired group-
 import os, time, json, traceback, threading, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
 from torchvision.ops import roi_align
 from sklearn.metrics import f1_score, balanced_accuracy_score
-W = '/content/work'; dev = 'cuda'
+W = 'work'; dev = 'cuda'   # W: generated files, relative to the repo root
 IMN = (torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1), torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
 CLP = (torch.tensor([0.4815, 0.4578, 0.4082]).view(1, 3, 1, 1), torch.tensor([0.2686, 0.2613, 0.2758]).view(1, 3, 1, 1))
 _gk = None

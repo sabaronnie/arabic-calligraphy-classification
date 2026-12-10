@@ -1,16 +1,17 @@
 """EECE 693 / DuwatBench: full rebuild of metadata, groups, frozen split and image arrays.
 
-Run in Colab (T4) with /content/work/duwat.parquet present, then:
-    exec(open('/content/work/prep.py').read(), globals())
+Paths are relative to the repo root (00_run_pipeline.ipynb clones the repo and changes into it).
+Inputs are read from the repo; generated files go to work/ (git-ignored). Run with work/duwat.parquet present:
+    exec(open('code/prep.py').read(), globals())
     import threading; threading.Thread(target=job_all, daemon=True).start()
-About 5 minutes. Progress in /content/work/prep.log. Expected end state:
+About 5 minutes. Progress in work/prep.log. Expected end state:
     single 1252 groups 564 largest 52 singletons 457; holdout 241; sha ... MATCH
     crop fixes: edits 35 | apply 34 (dev 27, holdout 7) | skip 1 | ERROR 0
     arrays done 1252, lines.csv rows 1801 (1595 line crops + 206 union crops)
-Crop fixes: upload crop_fixes.json (crop-fix-experiment/) to /content/work; stage_arrays applies
-it by default. Without the file, or with stage_arrays(res, overrides={}), the original crops are used.
-Manual duplicate review: upload manual_duplicates.csv and pixel_hashes.csv (duplicate-review/) to
-/content/work; job_all runs manual_duplicates() after the split. It checks that the review's images are
+Crop fixes: read from crop-fix-experiment/crop_fixes.json; stage_arrays applies
+them by default. Without the file, or with stage_arrays(res, overrides={}), the original crops are used.
+Manual duplicate review: read from duplicate-review/manual_duplicates.csv and pixel_hashes.csv;
+job_all runs manual_duplicates() after the split. It checks that the review's images are
 the pipeline's images (pixel hashes), checks the confirmed duplicate pairs against the frozen split and
 writes groups_manual.csv (used by lib.data() for the group bootstrap). It never changes the frozen split.
     manual duplicates: confirmed pairs 12 | pixels match 1272/1272 | ... | split across holdout/dev 0 | ...
@@ -22,7 +23,10 @@ import numpy as np, pandas as pd, pyarrow.parquet as pq
 from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
 from sklearn.model_selection import StratifiedGroupKFold
-W = '/content/work'
+W = 'work'                                     # generated files (relative to the repo root)
+CROP_FIXES = 'crop-fix-experiment/crop_fixes.json'
+DUP_REVIEW = 'duplicate-review/manual_duplicates.csv'; DUP_HASHES = 'duplicate-review/pixel_hashes.csv'
+os.makedirs(W, exist_ok=True)
 PAD = (124, 116, 104)
 EXPECT = 'b318ae3d2c220987358feaa1957db62b890c2a8e17864d40b8c66ab0cda9d31f'
 # diacritics U+064B-U+0652, superscript alef U+0670, tatweel U+0640
@@ -109,7 +113,7 @@ def manual_duplicates(path=None, hashes=None, verify_all=True):
        holdout, and in the same fold for seeds 0-4? A pair split across holdout/dev or across folds is a leak.
     3. Writes duplicate_review_report.csv and groups_manual.csv (frozen group merged along confirmed pairs).
     The frozen split (manifest_frozen.csv) is not changed."""
-    path = path or W + '/manual_duplicates.csv'; hashes = hashes or W + '/pixel_hashes.csv'
+    path = path or DUP_REVIEW; hashes = hashes or DUP_HASHES
     if not os.path.exists(path):
         L('manual duplicates: %s not found, skipped' % path); return None
     d = pd.read_csv(path, keep_default_na=False)
@@ -197,7 +201,7 @@ def crop_fixes(path=None, min_side=8, holdout=True):
     Returns {image_id: [x0, y0, x1, y1]} for the edits to apply and writes crop_fix_report.csv.
     Edits on mixed-label images (not in the 1,252) are skipped; holdout=False keeps holdout crops original.
     Raises if any edit is invalid (unknown id, size mismatch, box out of order / outside the image / too small)."""
-    path = path or W + '/crop_fixes.json'
+    path = path or CROP_FIXES
     if not os.path.exists(path):
         L('crop fixes: %s not found, using original crops' % path); return {}
     E = json.load(open(path))['edits']

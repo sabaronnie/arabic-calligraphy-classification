@@ -3,8 +3,10 @@
 Paths are relative to the repo root (00_run_pipeline.ipynb clones the repo and changes into it).
 Inputs are read from the repo; generated files go to work/ (git-ignored). Run with work/duwat.parquet present:
     exec(open('code/prep.py').read(), globals())
-    job_all()
-Runs in the cell (no background thread), about 5 minutes. Progress is printed and appended to work/prep.log. Expected end state:
+    start('prep', job_all)      # background thread (code/jobs.py); the cell returns at once
+    print(open('work/prep.log').read()[-1500:])   # poll progress, re-run any time
+    wait()                      # blocks until every started job has finished; raises if one failed
+About 5 minutes. Progress in work/prep.log. Expected end state:
     single 1252 groups 564 largest 52 singletons 457; holdout 241; sha ... MATCH
     crop fixes: edits 35 | apply 34 (dev 27, holdout 7) | skip 1 | ERROR 0
     arrays done 1252, lines.csv rows 1801 (1595 line crops + 206 union crops)
@@ -27,12 +29,12 @@ W = 'work'                                     # generated files (relative to th
 CROP_FIXES = 'crop-fix-experiment/crop_fixes.json'
 DUP_REVIEW = 'duplicate-review/manual_duplicates.csv'; DUP_HASHES = 'duplicate-review/pixel_hashes.csv'
 os.makedirs(W, exist_ok=True)
+exec(open('code/jobs.py').read(), globals())   # start(): background jobs; wait(): blocks until they have finished
 PAD = (124, 116, 104)
 EXPECT = 'b318ae3d2c220987358feaa1957db62b890c2a8e17864d40b8c66ab0cda9d31f'
 # diacritics U+064B-U+0652, superscript alef U+0670, tatweel U+0640
 DIAC = re.compile('[ً-ْٰـ]')
 def L(*a):
-    print(*a, flush=True)
     with open(W + '/prep.log', 'a') as f: print(*a, file=f, flush=True)
 def norm_line(s):
     s = DIAC.sub('', s); s = re.sub('[أإآ]', 'ا', s).replace('ى', 'ي')

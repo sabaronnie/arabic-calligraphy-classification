@@ -2,12 +2,12 @@
 
 Load after prep.py has produced work/manifest_frozen.csv and the arrays (paths relative to the repo root):
     exec(open('code/lib.py').read(), globals())
-Run a resumable queue in a background thread (results -> cv_exp.csv, probabilities -> oof_<name>_s<seed>_f<fold>.npy):
+Run a resumable queue in the cell (results -> cv_exp.csv, probabilities -> oof_<name>_s<seed>_f<fold>.npy; progress printed and logged):
     jobs = [(CFGS[n], s) for s in (0, 1, 2) for n in ['base224']]
-    threading.Thread(target=run_queue, args=(jobs,), daemon=True).start()
+    run_queue(jobs)
 Then summarize(names, 'base224') gives pooled dev macro-F1 and the paired group-bootstrap difference vs the base config.
 """
-import os, time, json, traceback, threading, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
+import os, time, json, traceback, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
 from torchvision.ops import roi_align
 from sklearn.metrics import f1_score, balanced_accuracy_score
 W = 'work'; dev = 'cuda'   # W: generated files, relative to the repo root
@@ -138,6 +138,7 @@ def run_one(cfg, seed, k):
 def run_queue(jobs, out_csv=None, logname='exp.log'):
     out_csv = out_csv or W + '/cv_exp.csv'; D = data(); y = D['y']
     def Lg(*a):
+        print(*a, flush=True)
         with open(W + '/' + logname, 'a') as fh: print(*a, file=fh, flush=True)
     try:
         done = set()
@@ -152,7 +153,7 @@ def run_queue(jobs, out_csv=None, logname='exp.log'):
                 pd.DataFrame([dict(config=cfg['name'], seed=seed, fold=k, macroF1=f1_score(yy, p, average='macro'), balacc=balanced_accuracy_score(yy, p), acc=(p == yy).mean(), secs=round(time.time() - t0, 1))]).to_csv(out_csv, mode='a', header=not os.path.exists(out_csv), index=False)
                 Lg('done', cfg['name'], seed, k, round(f1_score(yy, p, average='macro'), 3), round(time.time() - t0))
         Lg('QUEUE DONE')
-    except Exception: Lg(traceback.format_exc())
+    except Exception: Lg(traceback.format_exc()); raise
 
 def load_oof(name, seed):
     D = data(); N = len(D['man']); P = np.full((N, 6), np.nan)

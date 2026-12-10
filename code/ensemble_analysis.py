@@ -1,10 +1,10 @@
 """CLIP + DINOv2 ensemble analysis (dev out-of-fold, 3 seeds, paired group bootstrap vs base224).
 
 Needs lib.py loaded and oof_*.npy for base224, d224_b8, d224_ep15, c224_b4, d448_b4, seeds 0-2.
-Runs in a background thread (a long call would hit the notebook-driver timeout); result in work/summary4.txt.
+Runs in the cell when exec'd (no background thread); result printed and written to work/summary4.txt.
     exec(open('code/ensemble_analysis.py').read(), globals())
 """
-import threading, numpy as np, pandas as pd, traceback
+import numpy as np, pandas as pd, traceback
 from sklearn.metrics import f1_score
 def job_ens():
     try:
@@ -23,7 +23,8 @@ def job_ens():
             if k == 'base224': rows.append(dict(config=k, s0=f[0], s1=f[1], s2=f[2], mean=np.mean(f), diff=np.nan, lo=np.nan, hi=np.nan)); continue
             d = [np.mean([f1_score(yy[b], pred[k][s][b], average='macro') - f1_score(yy[b], pred['base224'][s][b], average='macro') for s in (0,1,2)]) for b in boots]
             rows.append(dict(config=k, s0=f[0], s1=f[1], s2=f[2], mean=np.mean(f), diff=np.mean(f) - np.mean([f1_score(yy, pred['base224'][s], average='macro') for s in (0,1,2)]), lo=np.percentile(d, 2.5), hi=np.percentile(d, 97.5)))
-        open(W + '/summary4.txt','w').write(pd.DataFrame(rows).round(4).to_string(index=False))
+        out = pd.DataFrame(rows).round(4).to_string(index=False)
+        open(W + '/summary4.txt','w').write(out); print(out)
     except Exception:
-        open(W + '/summary4.txt','w').write(traceback.format_exc())
-threading.Thread(target=job_ens, daemon=True).start()
+        open(W + '/summary4.txt','w').write(traceback.format_exc()); raise
+job_ens()

@@ -3,8 +3,8 @@
 Paths are relative to the repo root (00_run_pipeline.ipynb clones the repo and changes into it).
 Inputs are read from the repo; generated files go to work/ (git-ignored). Run with work/duwat.parquet present:
     exec(open('code/prep.py').read(), globals())
-    import threading; threading.Thread(target=job_all, daemon=True).start()
-About 5 minutes. Progress in work/prep.log. Expected end state:
+    job_all()
+Runs in the cell (no background thread), about 5 minutes. Progress is printed and appended to work/prep.log. Expected end state:
     single 1252 groups 564 largest 52 singletons 457; holdout 241; sha ... MATCH
     crop fixes: edits 35 | apply 34 (dev 27, holdout 7) | skip 1 | ERROR 0
     arrays done 1252, lines.csv rows 1801 (1595 line crops + 206 union crops)
@@ -18,7 +18,7 @@ writes groups_manual.csv (used by lib.data() for the group bootstrap). It never 
 Dataset: MBZUAI/DuwatBench rev 11d15cb19b53917977a96bde81f190442e4d424b, file
 data/train-00000-of-00001.parquet
 """
-import os, io, re, json, hashlib, time, traceback, threading
+import os, io, re, json, hashlib, time, traceback
 import numpy as np, pandas as pd, pyarrow.parquet as pq
 from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
@@ -32,6 +32,7 @@ EXPECT = 'b318ae3d2c220987358feaa1957db62b890c2a8e17864d40b8c66ab0cda9d31f'
 # diacritics U+064B-U+0652, superscript alef U+0670, tatweel U+0640
 DIAC = re.compile('[ً-ْٰـ]')
 def L(*a):
+    print(*a, flush=True)
     with open(W + '/prep.log', 'a') as f: print(*a, file=f, flush=True)
 def norm_line(s):
     s = DIAC.sub('', s); s = re.sub('[أإآ]', 'ا', s).replace('ى', 'ي')
@@ -267,9 +268,11 @@ def stage_arrays(res=224, overrides=None, min_side=8, tag=''):
     L('arrays done', res, tag, len(U), 'overrides used', sum(i in overrides for i in man.image_id), 'line rows', len(Ld), Ld.kind.value_counts().to_dict())
 
 def job_all():
+    if not os.path.exists(W + '/duwat.parquet'):
+        raise FileNotFoundError('%s/duwat.parquet missing (cwd %s): run the clone cell, then the download cell' % (W, os.getcwd()))
     try:
         if not os.path.exists(W + '/meta.csv'): stage_meta()
         ok = stage_groups()
         if ok: manual_duplicates(); stage_arrays(224)
         L('ALL DONE ok=%s' % ok)
-    except Exception: L(traceback.format_exc())
+    except Exception: L(traceback.format_exc()); raise

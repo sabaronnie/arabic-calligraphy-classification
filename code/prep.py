@@ -102,8 +102,19 @@ def cut(im, b):
     if s < 1: c = c.resize((round(c.size[0] * s), round(c.size[1] * s)), Image.LANCZOS)
     return c
 
-def stage_arrays(res=224, overrides=None, min_side=8):
+def union_crop(bx, Wd, H):
+    # default model crop: union of all boxes + 8% margin; full image if it covers under 1% of the image
+    cb = [clipbox(x, y, w, h, Wd, H, 0) for x, y, w, h in bx]
+    ux0, uy0, ux1, uy1 = min(c[0] for c in cb), min(c[1] for c in cb), max(c[2] for c in cb), max(c[3] for c in cb)
+    mw, mh = 0.08 * (ux1 - ux0), 0.08 * (uy1 - uy0)
+    u = (max(0, ux0 - mw), max(0, uy0 - mh), min(Wd, ux1 + mw), min(H, uy1 + mh))
+    if (u[2] - u[0]) * (u[3] - u[1]) / (Wd * H) < 0.01: u = (0, 0, Wd, H)
+    return u
+
+def stage_arrays(res=224, overrides=None, min_side=8, tag=''):
     # overrides = {image_id: [x0, y0, x1, y1]} replaces the union crop (e.g. from crop_fixes.json)
+    # tag is appended to every output name (img224<tag>.npy, lines<tag>.csv, ...), so fixed arrays
+    # (tag='_fix') sit next to the original ones instead of overwriting them
     overrides = overrides or {}
     man = pd.read_csv(W + '/manifest_frozen.csv', keep_default_na=False)
     meta = pd.read_csv(W + '/meta.csv', keep_default_na=False).set_index('image_id')
@@ -112,11 +123,7 @@ def stage_arrays(res=224, overrides=None, min_side=8):
     for i, r in man.iterrows():
         iid = r['image_id']; im = Image.open(io.BytesIO(t.iloc[pos[iid]]['image']['bytes'])).convert('RGB'); Wd, H = im.size
         bx = np.array(json.loads(meta.loc[iid, 'boxes']), float).reshape(-1, 4)
-        cb = [clipbox(x, y, w, h, Wd, H, 0) for x, y, w, h in bx]
-        ux0, uy0, ux1, uy1 = min(c[0] for c in cb), min(c[1] for c in cb), max(c[2] for c in cb), max(c[3] for c in cb)
-        mw, mh = 0.08 * (ux1 - ux0), 0.08 * (uy1 - uy0)
-        u = (max(0, ux0 - mw), max(0, uy0 - mh), min(Wd, ux1 + mw), min(H, uy1 + mh))
-        if (u[2] - u[0]) * (u[3] - u[1]) / (Wd * H) < 0.01: u = (0, 0, Wd, H)
+        u = union_crop(bx, Wd, H)
         if iid in overrides: u = tuple(overrides[iid])
         cu = cut(im, u); U.append(lb(cu, res)); UL.append(lcn(cu, res))
         items = []
@@ -136,10 +143,10 @@ def stage_arrays(res=224, overrides=None, min_side=8):
         if i % 200 == 0: L('arrays', i)
     Ld = pd.DataFrame(rows); Ld['area_frac'] = (Ld.x1 - Ld.x0) * (Ld.y1 - Ld.y0) / np.array([meta.loc[q, 'W'] * meta.loc[q, 'H'] for q in Ld.image_id])
     Ld['aspect'] = (Ld.x1 - Ld.x0) / np.maximum(Ld.y1 - Ld.y0, 1)
-    Ld.to_csv(W + '/lines.csv', index=False)
-    np.save(W + '/img%d.npy' % res, np.stack(U)); np.save(W + '/img%d_lcn.npy' % res, np.stack(UL))
-    np.save(W + '/lines%d.npy' % res, np.stack(LA)); np.save(W + '/lines%d_lcn.npy' % res, np.stack(LL))
-    L('arrays done', len(U), 'line rows', len(Ld), Ld.kind.value_counts().to_dict())
+    Ld.to_csv(W + '/lines%s.csv' % tag, index=False)
+    np.save(W + '/img%d%s.npy' % (res, tag), np.stack(U)); np.save(W + '/img%d_lcn%s.npy' % (res, tag), np.stack(UL))
+    np.save(W + '/lines%d%s.npy' % (res, tag), np.stack(LA)); np.save(W + '/lines%d_lcn%s.npy' % (res, tag), np.stack(LL))
+    L('arrays done', res, tag or '(original)', len(U), 'overrides used', sum(i in overrides for i in man.image_id), 'line rows', len(Ld), Ld.kind.value_counts().to_dict())
 
 def job_all():
     try:

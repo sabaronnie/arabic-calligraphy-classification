@@ -194,6 +194,7 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | code/01_crop_fixes_rerun.ipynb | Notebook: apply crop fixes, quick (seed 0) and full (3 seeds) comparison, Drive backup; it embeds crop_fixes.py (validate crop_fixes.json, fixed configs, fixed-vs-original and ensemble-vs-baseline tables) |
 | code/02_explore_hicma.ipynb | Exploration of the HICMA dataset (styles, sources, image shapes, duplicates, page groups, overlap with DuwatBench) |
 | crop-fix-experiment/crop_fixes.json | Your crop corrections (Dec 9) |
+| duplicate-review/ | Manual duplicate review (Nov 26) converted to image ids: `manual_duplicates.csv`, `pixel_hashes.csv`, README; applied by `prep.manual_duplicates()` |
 | crop-fix-experiment/crop-fix-results.md | Seed-0 results: fixed vs original crops |
 | model-and-crop-fix-results.md | 3-seed results (Dec 10): fixed vs original crops |
 | code/00_run_pipeline.ipynb | Notebook running the Dec 6 pipeline end to end |

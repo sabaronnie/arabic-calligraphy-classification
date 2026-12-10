@@ -14,3 +14,6 @@ work/
 # secrets
 .env
 *.env
+
+# colab specific
+work/

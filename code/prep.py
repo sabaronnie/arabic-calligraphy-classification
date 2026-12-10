@@ -9,12 +9,17 @@ About 5 minutes. Progress in /content/work/prep.log. Expected end state:
     arrays done 1252, lines.csv rows 1801 (1595 line crops + 206 union crops)
 Crop fixes: upload crop_fixes.json (crop-fix-experiment/) to /content/work; stage_arrays applies
 it by default. Without the file, or with stage_arrays(res, overrides={}), the original crops are used.
+Manual duplicate review: upload manual_duplicates.csv and pixel_hashes.csv (duplicate-review/) to
+/content/work; job_all runs manual_duplicates() after the split. It checks that the review's images are
+the pipeline's images (pixel hashes), checks the confirmed duplicate pairs against the frozen split and
+writes groups_manual.csv (used by lib.data() for the group bootstrap). It never changes the frozen split.
+    manual duplicates: confirmed pairs 12 | pixels match 1272/1272 | ... | split across holdout/dev 0 | ...
 Dataset: MBZUAI/DuwatBench rev 11d15cb19b53917977a96bde81f190442e4d424b, file
 data/train-00000-of-00001.parquet
 """
 import os, io, re, json, hashlib, time, traceback, threading
 import numpy as np, pandas as pd, pyarrow.parquet as pq
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
 from sklearn.model_selection import StratifiedGroupKFold
 W = '/content/work'
@@ -83,6 +88,79 @@ def stage_groups():
     if sha == EXPECT:
         import shutil; shutil.copy(W + '/manifest_frozen_rebuilt.csv', W + '/manifest_frozen.csv')
     return sha == EXPECT
+
+def rgb_image(im):
+    # same decoding as the Nov 26 EDA / duplicate review (DuwatBench_EDA.ipynb), so pixel hashes are comparable
+    im = ImageOps.exif_transpose(im)
+    if im.mode == 'RGB' and 'transparency' not in im.info: return im
+    if im.mode not in ('RGBA', 'LA') and 'transparency' not in im.info: return im.convert('RGB')
+    rgba = im.convert('RGBA'); return Image.alpha_composite(Image.new('RGBA', rgba.size, 'white'), rgba).convert('RGB')
+def pixel_digest(im):
+    d = hashlib.sha256(str(im.size).encode())
+    for top in range(0, im.height, 128): d.update(im.crop((0, top, im.width, min(top + 128, im.height))).tobytes())
+    return d.hexdigest()
+
+MANUAL_SAME = ('same_image', 'same_artwork')
+def manual_duplicates(path=None, hashes=None, verify_all=True):
+    """Apply the manual duplicate review (duplicate-review/manual_duplicates.csv, Nov 26, same dataset revision).
+    1. Same pictures: recompute the review's pixel hash for every image (verify_all) or only the reviewed ones,
+       from duwat.parquet, and compare with pixel_hashes.csv. A mismatch on a reviewed image raises.
+    2. For each confirmed pair (same_image / same_artwork): is it already in one group, on the same side of the
+       holdout, and in the same fold for seeds 0-4? A pair split across holdout/dev or across folds is a leak.
+    3. Writes duplicate_review_report.csv and groups_manual.csv (frozen group merged along confirmed pairs).
+    The frozen split (manifest_frozen.csv) is not changed."""
+    path = path or W + '/manual_duplicates.csv'; hashes = hashes or W + '/pixel_hashes.csv'
+    if not os.path.exists(path):
+        L('manual duplicates: %s not found, skipped' % path); return None
+    d = pd.read_csv(path, keep_default_na=False)
+    meta = pd.read_csv(W + '/meta.csv', keep_default_na=False).set_index('image_id')
+    man = pd.read_csv(W + '/manifest_frozen.csv', keep_default_na=False).set_index('image_id')
+    unknown = sorted((set(d.image_id_a) | set(d.image_id_b)) - set(meta.index))
+    if unknown: raise ValueError('manual duplicates: image ids not in the dataset: %s' % unknown)
+    # 1. same pictures
+    ref = pd.read_csv(hashes).set_index('image_id').pixel_hash if os.path.exists(hashes) else pd.Series(dtype=str)
+    ref = ref.combine_first(pd.concat([d.set_index('image_id_a').pixel_hash_a, d.set_index('image_id_b').pixel_hash_b]).groupby(level=0).first())
+    reviewed = set(d.image_id_a) | set(d.image_id_b)
+    check = [i for i in meta.index if i in ref.index and (verify_all or i in reviewed)]
+    t = pq.read_table(W + '/duwat.parquet', columns=['image_id', 'image']).to_pandas(); pos = {v: i for i, v in enumerate(t['image_id'])}
+    got = {i: pixel_digest(rgb_image(Image.open(io.BytesIO(t.iloc[pos[i]]['image']['bytes'])))) for i in check}
+    bad = [i for i in check if got[i] != ref[i]]
+    if set(bad) & reviewed: raise ValueError('manual duplicates: reviewed images differ from the pipeline images: %s' % sorted(set(bad) & reviewed))
+    # 2. confirmed pairs vs the frozen split
+    rows = []
+    for r in d.itertuples():
+        a, b = r.image_id_a, r.image_id_b; row = dict(image_id_a=a, image_id_b=b, decision=r.decision)
+        if a not in man.index or b not in man.index:
+            row['status'] = 'not in study (mixed label)'; rows.append(row); continue
+        A, B = man.loc[a], man.loc[b]
+        row.update(same_group=A.group == B.group, holdout_a=int(A.holdout), holdout_b=int(B.holdout))
+        same_side = int(A.holdout) == int(B.holdout)
+        diff_folds = [s for s in range(5) if same_side and int(A.holdout) == 0 and str(A['fold_s%d' % s]) != str(B['fold_s%d' % s])]
+        row['folds_differ_seeds'] = ','.join(map(str, diff_folds))
+        if r.decision in MANUAL_SAME:
+            row['status'] = ('already grouped' if A.group == B.group else
+                             'LEAK: holdout vs dev' if not same_side else
+                             'LEAK: different folds (seeds %s)' % row['folds_differ_seeds'] if diff_folds else 'same split, different groups')
+        else:
+            row['status'] = 'different artwork' + (' (grouped anyway by text/source/hash)' if A.group == B.group else '')
+        rows.append(row)
+    rep = pd.DataFrame(rows); rep.to_csv(W + '/duplicate_review_report.csv', index=False)
+    # 3. groups merged along confirmed pairs (a coarsening of the frozen groups)
+    g = {i: str(v) for i, v in man.group.items()}; parent = {v: v for v in g.values()}
+    def find(v):
+        while parent[v] != v: parent[v] = parent[parent[v]]; v = parent[v]
+        return v
+    for r in d[d.decision.isin(MANUAL_SAME)].itertuples():
+        if r.image_id_a in g and r.image_id_b in g: parent[find(g[r.image_id_b])] = find(g[r.image_id_a])
+    gm = pd.DataFrame(dict(image_id=list(g), group_manual=[find(v) for v in g.values()]))
+    gm.to_csv(W + '/groups_manual.csv', index=False)
+    conf = rep[rep.decision.isin(MANUAL_SAME)]; st = conf.status.fillna('')
+    L('manual duplicates: confirmed pairs %d | pixels match %d/%d | already grouped %d | same split, different groups %d | '
+      'split across holdout/dev %d | split across folds %d | groups %d -> %d' % (len(conf), len(check) - len(bad), len(check),
+      (st == 'already grouped').sum(), (st == 'same split, different groups').sum(), st.str.startswith('LEAK: holdout').sum(),
+      st.str.startswith('LEAK: different folds').sum(), man.group.nunique(), gm.group_manual.nunique()))
+    if bad: L('manual duplicates: pixel hash differs for %d images not in the review: %s' % (len(bad), bad[:10]))
+    return rep
 
 def lb(im, res):
     w, h = im.size; s = res / max(w, h)
@@ -188,6 +266,6 @@ def job_all():
     try:
         if not os.path.exists(W + '/meta.csv'): stage_meta()
         ok = stage_groups()
-        if ok: stage_arrays(224)
+        if ok: manual_duplicates(); stage_arrays(224)
         L('ALL DONE ok=%s' % ok)
     except Exception: L(traceback.format_exc())

@@ -64,6 +64,9 @@ DATA = {}
 def data():
     if DATA: return DATA
     man = pd.read_csv(W + '/manifest_frozen.csv', keep_default_na=False)
+    if os.path.exists(W + '/groups_manual.csv'):   # frozen groups merged along the manual duplicate review (prep.manual_duplicates)
+        gm = pd.read_csv(W + '/groups_manual.csv', keep_default_na=False).set_index('image_id').group_manual.astype(str)
+        man['group'] = man.image_id.map(gm).fillna(man.group.astype(str))
     classes = sorted(man['style'].unique()); cidx = {c: i for i, c in enumerate(classes)}
     DATA.update(man=man, classes=classes, y=np.array([cidx[s] for s in man['style']]), devm=man.holdout.values == 0,
         folds={s: pd.to_numeric(man['fold_s%d' % s], errors='coerce').fillna(-1).astype(int).values for s in range(5)}, arr={})

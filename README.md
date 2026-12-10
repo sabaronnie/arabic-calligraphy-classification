@@ -164,13 +164,23 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 - **Newer transformers:** CLIPModel.get_image_features returns an object; use the vision model's pooler output and projection.
 
 ### 11. What is left (in order)
-1. You finish reviewing flagged crops and send `crop_fixes.json`.
-2. Rebuild arrays at 224 and 448 px with the fixes; note which fixed images are in the holdout; rerun the baseline and ensemble members on the same seeds.
-3. Confirm the final ensemble members (leading choice: CLIP 224 + DINOv2 448, optionally + DINOv2 8 blocks).
-4. Write and run the final-training cell (all 1,011 dev images, 3 seeds); score the 241-image holdout and label it the second look.
-5. Back up outputs before the next recycle (Drive needs an approval click from you in Colab).
-6. Update final_results_and_analysis.md section 6 (still says 448 px results are pending) and add final-run code to the project docs.
-7. Restart report and slides once the final number exists.
+1. [DONE] You finish reviewing flagged crops and send `crop_fixes.json`.
+2. [DONE] **Validate `crop_fixes.json` before using it (A5).** Check that every image id exists, every box lies inside its image with x0 < x1 and y0 < y1, and no id appears twice. Count how many fixes fall in dev and how many in the holdout, and record both counts. (crop_fixer.html has not been tested against the real dataset API; see section 9.)
+   *Status Dec 9:* `crop_fixes.json` received (184 flagged crops reviewed, 35 edited). File-level checks pass: boxes in order, inside the stated image size, at least 8 px, no duplicates. One edit (naskh38.jpg) has a mixed label and is outside the 1,252-image study, so it is skipped. Checks that need the dataset (ids, image sizes, row index, dev/holdout membership) run in `code/01_crop_fixes_rerun.ipynb`, cell 2.
+3. Rebuild arrays at 224 and 448 px with the fixes; note which fixed images are in the holdout; rerun the baseline and ensemble members on the same seeds.
+   *Status Dec 9:* written, not yet run: `code/01_crop_fixes_rerun.ipynb` and `code/crop_fixes.py`. Fixed arrays are saved as `img224_fix` and `img448_fix` next to the originals, and the fixed configs are `<config>_fix`, so original and fixed runs coexist and are compared pairwise (`compare_fix`, `ens_table`). `prep.stage_arrays` gained a `tag` argument and a `union_crop` helper; its output is unchanged.
+4. **Leakage-inflation run (C1).** Train the baseline (DINOv2 224, last 4 blocks) on a plain StratifiedKFold over dev that ignores groups, with the same seeds, and compare it with the grouped-CV score. The gap measures how much the old protocol inflated results and gives section 3 a headline number. About 11 min on a T4.
+5. **Ensemble weights and combining rule (B3).** Using the saved out-of-fold predictions (no GPU), compare equal vs tuned member weights and averaging log-probabilities (current) vs probabilities. Tune weights in nested CV (fit on 4 folds, score on the 5th) so the comparison is not optimistic. Keep equal weights unless the paired group-bootstrap CI says otherwise (decision rule, section 3).
+6. **Selection-aware CV for the ensemble (A2).** Repeat the whole choice of ensemble (which members, and the B3 weights if any) inside each outer fold: choose on 4 folds, score on the 5th, rotate. Report this score next to the 0.869-0.878 figures; the difference estimates the optimism noted in section 8. No GPU.
+7. **Explain why the ensemble works (B1).** From the out-of-fold predictions: CLIP/DINOv2 disagreement rate, correlation of their errors, and per class the images the ensemble fixes and breaks relative to DINOv2 alone. This tests the hypothesis in section 5.3 and is material for the report's discussion. No GPU.
+8. Confirm the final ensemble members (leading choice: CLIP 224 + DINOv2 448, optionally + DINOv2 8 blocks), using steps 5-7.
+9. **Lock the final choice before the second look (A1).** Write a short `final_choice.md`: ensemble members, seeds, combining rule and weights, crop version used for the holdout (with or without fixes), and the metrics to be reported. Commit it to git before any holdout scoring; the commit time is the proof that the choice came first.
+10. Write and run the final-training cell (all 1,011 dev images, 3 seeds); score the 241-image holdout exactly as locked in step 9 and label it the second look.
+11. **Finish the incomplete scripts (D2).** Replace `stage_scripts/04d_holdout_run_SPECIFICATION_ONLY.py` with the script that actually ran in step 10, and complete `05b_demo_app_PARTIAL.py` so the demo serves the final ensemble.
+12. Back up outputs before the next recycle (Drive needs an approval click from you in Colab).
+13. Update final_results_and_analysis.md section 6 (still says 448 px results are pending) and add final-run code to the project docs.
+14. Restart report and slides once the final number exists.
+
 Optional: whole-image + line-crop feature fusion; line crops at 448 px; label review of the 73 persistent errors; more seeds per ensemble member; test-time augmentation; class-prior adjustment for macro-F1; a third model family (SigLIP or EVA-CLIP); LoRA or layer-wise learning rates; extra calligraphy data if licences allow. Hyperparameter tuning with Optuna was postponed by you.
 
 ### 12. File map of this package
@@ -181,6 +191,11 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | code/prep.py | Metadata, groups, frozen split (sha256 check), 224/448 arrays, per-crop table, crop overrides |
 | code/lib.py | Fine-tuning, augmentations, line crops, CV queue, bootstrap summaries, ten configs |
 | code/ensemble_analysis.py | Ensembles with paired CIs |
+| code/01_crop_fixes_rerun.ipynb | Notebook: apply crop fixes, quick (seed 0) and full (3 seeds) comparison, Drive backup; it embeds crop_fixes.py (validate crop_fixes.json, fixed configs, fixed-vs-original and ensemble-vs-baseline tables) |
+| code/02_explore_hicma.ipynb | Exploration of the HICMA dataset (styles, sources, image shapes, duplicates, page groups, overlap with DuwatBench) |
+| crop-fix-experiment/crop_fixes.json | Your crop corrections (Dec 9) |
+| crop-fix-experiment/crop-fix-results.md | Seed-0 results: fixed vs original crops |
+| model-and-crop-fix-results.md | 3-seed results (Dec 10): fixed vs original crops |
 | code/00_run_pipeline.ipynb | Notebook running the Dec 6 pipeline end to end |
 | code/crop_fixer.html | Crop-fixing tool with auto-flagging |
 | code/stage_scripts/ | Runnable files extracted from colab_02 to colab_05 (frozen probes, HOG/ResNet18, ViT fine-tune, error analysis, near-duplicate check, robustness, error table, demo) |

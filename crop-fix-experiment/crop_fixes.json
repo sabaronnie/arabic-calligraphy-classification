@@ -1,0 +1,614 @@
+{
+ "tool": "crop_fixer_v1",
+ "dataset": "MBZUAI/DuwatBench",
+ "created": "2026-12-09T17:21:57.631Z",
+ "box_format": "x0,y0,x1,y1 in original image pixels",
+ "edits": {
+  "6_370.jpg": {
+   "crop": [
+    285,
+    69,
+    1086,
+    648
+   ],
+   "row": 27,
+   "width": 1280,
+   "height": 720,
+   "style": "Diwani"
+  },
+  "dwn48.jpg": {
+   "crop": [
+    187,
+    0,
+    620,
+    1612
+   ],
+   "row": 66,
+   "width": 916,
+   "height": 1628,
+   "style": "Diwani"
+  },
+  "6_558.jpg": {
+   "crop": [
+    0,
+    80,
+    951,
+    326
+   ],
+   "row": 99,
+   "width": 951,
+   "height": 866,
+   "style": "Diwani"
+  },
+  "6_237.jpg": {
+   "crop": [
+    418,
+    79,
+    853,
+    636
+   ],
+   "row": 111,
+   "width": 1280,
+   "height": 720,
+   "style": "Diwani"
+  },
+  "5_93.jpg": {
+   "crop": [
+    253,
+    243,
+    766,
+    758
+   ],
+   "row": 116,
+   "width": 1001,
+   "height": 1001,
+   "style": "Diwani"
+  },
+  "6_515.jpg": {
+   "crop": [
+    324,
+    39,
+    975,
+    628
+   ],
+   "row": 119,
+   "width": 1280,
+   "height": 720,
+   "style": "Diwani"
+  },
+  "3_256.jpg": {
+   "crop": [
+    126,
+    34,
+    327,
+    720
+   ],
+   "row": 124,
+   "width": 467,
+   "height": 720,
+   "style": "Diwani"
+  },
+  "dwn50.jpg": {
+   "crop": [
+    611,
+    65,
+    988,
+    1518
+   ],
+   "row": 131,
+   "width": 1047,
+   "height": 1586,
+   "style": "Diwani"
+  },
+  "2_104.jpg": {
+   "crop": [
+    473,
+    196,
+    731,
+    1012
+   ],
+   "row": 133,
+   "width": 1200,
+   "height": 1200,
+   "style": "Diwani"
+  },
+  "2_117.jpg": {
+   "crop": [
+    21,
+    32,
+    215,
+    206
+   ],
+   "row": 144,
+   "width": 312,
+   "height": 350,
+   "style": "Diwani"
+  },
+  "6_599.jpg": {
+   "crop": [
+    0,
+    0,
+    940,
+    856
+   ],
+   "row": 191,
+   "width": 1000,
+   "height": 1000,
+   "style": "Diwani"
+  },
+  "2_87.jpg": {
+   "crop": [
+    371,
+    185,
+    704,
+    928
+   ],
+   "row": 355,
+   "width": 820,
+   "height": 1093,
+   "style": "Naskh"
+  },
+  "6_240.jpg": {
+   "crop": [
+    0,
+    201,
+    419,
+    819
+   ],
+   "row": 363,
+   "width": 716,
+   "height": 1140,
+   "style": "Naskh"
+  },
+  "naskh33.jpg": {
+   "crop": [
+    243,
+    14,
+    4096,
+    446
+   ],
+   "row": 380,
+   "width": 4096,
+   "height": 446,
+   "style": "Naskh"
+  },
+  "naskh38.jpg": {
+   "crop": [
+    241,
+    229,
+    806,
+    812
+   ],
+   "row": 407,
+   "width": 1024,
+   "height": 1023,
+   "style": "Naskh,Thuluth"
+  },
+  "nas26.jpg": {
+   "crop": [
+    17,
+    28,
+    582,
+    880
+   ],
+   "row": 420,
+   "width": 596,
+   "height": 880,
+   "style": "Nasta'liq"
+  },
+  "2_131.jpg": {
+   "crop": [
+    516,
+    842,
+    4249,
+    3414
+   ],
+   "row": 432,
+   "width": 4621,
+   "height": 3816,
+   "style": "Nasta'liq"
+  },
+  "nas4.jpg": {
+   "crop": [
+    0,
+    31,
+    225,
+    198
+   ],
+   "row": 441,
+   "width": 225,
+   "height": 225,
+   "style": "Nasta'liq"
+  },
+  "nas25.jpg": {
+   "crop": [
+    84,
+    118,
+    453,
+    441
+   ],
+   "row": 447,
+   "width": 612,
+   "height": 620,
+   "style": "Nasta'liq"
+  },
+  "nas14.jpg": {
+   "crop": [
+    0,
+    48,
+    225,
+    178
+   ],
+   "row": 452,
+   "width": 225,
+   "height": 225,
+   "style": "Nasta'liq"
+  },
+  "nas48.jpg": {
+   "crop": [
+    127,
+    133,
+    680,
+    404
+   ],
+   "row": 456,
+   "width": 800,
+   "height": 535,
+   "style": "Nasta'liq"
+  },
+  "nas51.jpg": {
+   "crop": [
+    86,
+    101,
+    503,
+    1020
+   ],
+   "row": 471,
+   "width": 574,
+   "height": 1108,
+   "style": "Nasta'liq"
+  },
+  "ruq7.jpg": {
+   "crop": [
+    24,
+    60,
+    244,
+    144
+   ],
+   "row": 487,
+   "width": 270,
+   "height": 187,
+   "style": "Ruq'ah"
+  },
+  "ruq21.jpg": {
+   "crop": [
+    14,
+    24,
+    731,
+    305
+   ],
+   "row": 493,
+   "width": 736,
+   "height": 326,
+   "style": "Ruq'ah"
+  },
+  "ruq19.jpg": {
+   "crop": [
+    77,
+    86,
+    935,
+    612
+   ],
+   "row": 499,
+   "width": 992,
+   "height": 730,
+   "style": "Ruq'ah"
+  },
+  "ruq38.jpg": {
+   "crop": [
+    229,
+    105,
+    871,
+    1763
+   ],
+   "row": 512,
+   "width": 1080,
+   "height": 1874,
+   "style": "Ruq'ah"
+  },
+  "ruq65.jpg": {
+   "crop": [
+    30,
+    49,
+    695,
+    251
+   ],
+   "row": 551,
+   "width": 720,
+   "height": 289,
+   "style": "Ruq'ah"
+  },
+  "7_743.jpg": {
+   "crop": [
+    179,
+    128,
+    997,
+    581
+   ],
+   "row": 655,
+   "width": 1280,
+   "height": 720,
+   "style": "Thuluth"
+  },
+  "2_107.jpg": {
+   "crop": [
+    368,
+    199,
+    881,
+    852
+   ],
+   "row": 807,
+   "width": 1080,
+   "height": 1080,
+   "style": "Thuluth"
+  },
+  "6_393.jpg": {
+   "crop": [
+    98,
+    13,
+    964,
+    297
+   ],
+   "row": 822,
+   "width": 1024,
+   "height": 1024,
+   "style": "Thuluth"
+  },
+  "6_262.jpg": {
+   "crop": [
+    311,
+    143,
+    879,
+    691
+   ],
+   "row": 837,
+   "width": 1200,
+   "height": 790,
+   "style": "Thuluth"
+  },
+  "6_524.jpg": {
+   "crop": [
+    256,
+    0,
+    990,
+    508
+   ],
+   "row": 877,
+   "width": 1280,
+   "height": 597,
+   "style": "Thuluth"
+  },
+  "6_387.jpg": {
+   "crop": [
+    694,
+    469,
+    931,
+    916
+   ],
+   "row": 971,
+   "width": 1600,
+   "height": 1600,
+   "style": "Thuluth"
+  },
+  "6_675.jpg": {
+   "crop": [
+    177,
+    82,
+    1179,
+    633
+   ],
+   "row": 1107,
+   "width": 1280,
+   "height": 720,
+   "style": "Thuluth"
+  },
+  "6_666.jpg": {
+   "crop": [
+    53,
+    65,
+    1128,
+    1085
+   ],
+   "row": 1180,
+   "width": 1200,
+   "height": 1200,
+   "style": "Thuluth"
+  }
+ },
+ "reviewed": [
+  "6_370.jpg",
+  "5_150.jpg",
+  "5_123.jpg",
+  "dwn48.jpg",
+  "5_93.jpg",
+  "6_535.jpg",
+  "6_706.jpg",
+  "2_117.jpg",
+  "dwn32.jpg",
+  "7_841.jpg",
+  "6_599.jpg",
+  "dwn57.jpg",
+  "dwn66.jpg",
+  "6_489.jpg",
+  "6_712.jpg",
+  "2_78.jpg",
+  "kuf62.jpg",
+  "kuf73.jpg",
+  "7_773.jpg",
+  "7_791.jpg",
+  "7_799.jpg",
+  "naskh48.jpg",
+  "6_619.jpg",
+  "4_406.jpg",
+  "4_383.jpg",
+  "2_87.jpg",
+  "6_381.jpg",
+  "naskh33.jpg",
+  "6_671.jpg",
+  "naskh35.jpg",
+  "naskh38.jpg",
+  "nas26.jpg",
+  "2_131.jpg",
+  "nas4.jpg",
+  "nas25.jpg",
+  "nas14.jpg",
+  "nas48.jpg",
+  "nas51.jpg",
+  "ruq7.jpg",
+  "ruq21.jpg",
+  "ruq44.jpg",
+  "ruq19.jpg",
+  "ruq54.jpg",
+  "ruq38.jpg",
+  "ruq65.jpg",
+  "2_88.jpg",
+  "1_986.jpg",
+  "7_785.jpg",
+  "5_66.jpg",
+  "5_70.jpg",
+  "7_735.jpg",
+  "7_748.jpg",
+  "2_101.jpg",
+  "4_387.jpg",
+  "5_163.jpg",
+  "6_481.jpg",
+  "5_208.jpg",
+  "5_147.jpg",
+  "5_109.jpg",
+  "5_127.jpg",
+  "5_136.jpg",
+  "4_398.jpg",
+  "4_352.jpg",
+  "6_502.jpg",
+  "6_618.jpg",
+  "6_620.jpg",
+  "6_623.jpg",
+  "4_304.jpg",
+  "2_142.jpg",
+  "2_107.jpg",
+  "6_262.jpg",
+  "6_568.jpg",
+  "6_524.jpg",
+  "1_635.jpg",
+  "3_227.jpg",
+  "6_338.jpg",
+  "6_343.jpg",
+  "7_812.jpg",
+  "6_586.jpg",
+  "6_588.jpg",
+  "4_309.jpg",
+  "3_234.jpg",
+  "6_440.jpg",
+  "6_675.jpg",
+  "6_681.jpg",
+  "6_637.jpg",
+  "6_642.jpg",
+  "6_651.jpg",
+  "6_666.jpg",
+  "2_133.jpg",
+  "6_313.jpg",
+  "1_116.jpg",
+  "7_859.jpg",
+  "2_165.jpg",
+  "4_359.jpg",
+  "7_746.jpg",
+  "5_143.jpg",
+  "dwn36.jpg",
+  "dwn39.jpg",
+  "6_286.jpg",
+  "3_275.jpg",
+  "6_558.jpg",
+  "6_237.jpg",
+  "6_515.jpg",
+  "3_256.jpg",
+  "dwn50.jpg",
+  "2_104.jpg",
+  "dwn52.jpg",
+  "dwn49.jpg",
+  "7_839.jpg",
+  "7_848.jpg",
+  "dwn63.jpg",
+  "dwn62.jpg",
+  "dwn61.jpg",
+  "dwn56.jpg",
+  "kuf18.jpg",
+  "kuf12.jpg",
+  "kuf19.jpg",
+  "kuf7.jpg",
+  "1_104.jpg",
+  "6_624.jpg",
+  "naskh40.jpg",
+  "naskh25.jpg",
+  "naskh3.jpg",
+  "6_240.jpg",
+  "6_244.jpg",
+  "naskh39.jpg",
+  "naskh37.jpg",
+  "nas38.jpg",
+  "nas1.jpg",
+  "nas49.jpg",
+  "ruq37.jpg",
+  "ruq1.jpg",
+  "ruq23.jpg",
+  "ruq9.jpg",
+  "ruq61.jpg",
+  "ruq64.jpg",
+  "ruq70.jpg",
+  "ruq66.jpg",
+  "ruq63.jpg",
+  "1_128.jpg",
+  "1_264.jpg",
+  "7_743.jpg",
+  "5_186.jpg",
+  "5_187.jpg",
+  "4_404.jpg",
+  "5_111.jpg",
+  "5_205.jpg",
+  "4_339.jpg",
+  "6_488.jpg",
+  "6_622.jpg",
+  "6_612.jpg",
+  "6_613.jpg",
+  "6_615.jpg",
+  "6_616.jpg",
+  "6_621.jpg",
+  "6_629.jpg",
+  "6_393.jpg",
+  "6_263.jpg",
+  "6_276.jpg",
+  "6_342.jpg",
+  "5_161.jpg",
+  "6_334.jpg",
+  "4_405.jpg",
+  "6_590.jpg",
+  "5_98.jpg",
+  "2_139.jpg",
+  "6_387.jpg",
+  "6_400.jpg",
+  "5_8.jpg",
+  "6_512.jpg",
+  "6_419.jpg",
+  "4_372.jpg",
+  "2_145.jpg",
+  "6_705.jpg",
+  "6_718.jpg",
+  "6_640.jpg",
+  "2_160.jpg",
+  "2_175.jpg",
+  "1_120.jpg",
+  "5_119.jpg",
+  "7_838.jpg",
+  "6_577.jpg",
+  "6_598.jpg"
+ ]
+}

@@ -5,7 +5,10 @@ Run in Colab (T4) with /content/work/duwat.parquet present, then:
     import threading; threading.Thread(target=job_all, daemon=True).start()
 About 5 minutes. Progress in /content/work/prep.log. Expected end state:
     single 1252 groups 564 largest 52 singletons 457; holdout 241; sha ... MATCH
+    crop fixes: edits 35 | apply 34 (dev 27, holdout 7) | skip 1 | ERROR 0
     arrays done 1252, lines.csv rows 1801 (1595 line crops + 206 union crops)
+Crop fixes: upload crop_fixes.json (crop-fix-experiment/) to /content/work; stage_arrays applies
+it by default. Without the file, or with stage_arrays(res, overrides={}), the original crops are used.
 Dataset: MBZUAI/DuwatBench rev 11d15cb19b53917977a96bde81f190442e4d424b, file
 data/train-00000-of-00001.parquet
 """
@@ -111,11 +114,44 @@ def union_crop(bx, Wd, H):
     if (u[2] - u[0]) * (u[3] - u[1]) / (Wd * H) < 0.01: u = (0, 0, Wd, H)
     return u
 
+def crop_fixes(path=None, min_side=8, holdout=True):
+    """Validate crop_fixes.json (exported by crop_fixer.html) against the dataset and the frozen manifest.
+    Returns {image_id: [x0, y0, x1, y1]} for the edits to apply and writes crop_fix_report.csv.
+    Edits on mixed-label images (not in the 1,252) are skipped; holdout=False keeps holdout crops original.
+    Raises if any edit is invalid (unknown id, size mismatch, box out of order / outside the image / too small)."""
+    path = path or W + '/crop_fixes.json'
+    if not os.path.exists(path):
+        L('crop fixes: %s not found, using original crops' % path); return {}
+    E = json.load(open(path))['edits']
+    meta = pd.read_csv(W + '/meta.csv', keep_default_na=False).set_index('image_id')
+    man = pd.read_csv(W + '/manifest_frozen.csv', keep_default_na=False).set_index('image_id')
+    rows = []
+    for key, v in E.items():
+        iid = key.split('#')[0]; x0, y0, x1, y1 = [float(c) for c in v['crop']]; err = []
+        if iid not in meta.index: err.append('image_id not in dataset')
+        else:
+            m = meta.loc[iid]
+            if (int(m.W), int(m.H)) != (int(v['width']), int(v['height'])): err.append('size %sx%s in file vs %dx%d in dataset' % (v['width'], v['height'], m.W, m.H))
+            if x0 < 0 or y0 < 0 or x1 > m.W or y1 > m.H: err.append('box outside image')
+        if not (x0 < x1 and y0 < y1): err.append('box corners out of order')
+        if (x1 - x0) < min_side or (y1 - y0) < min_side: err.append('box smaller than %d px' % min_side)
+        split = 'mixed' if iid not in man.index else ('holdout' if int(man.loc[iid].holdout) == 1 else 'dev')
+        status = 'ERROR' if err else ('skip' if split == 'mixed' or (split == 'holdout' and not holdout) else 'apply')
+        rows.append(dict(image_id=iid, split=split, status=status, x0=x0, y0=y0, x1=x1, y1=y1, problems='; '.join(err)))
+    rep = pd.DataFrame(rows).sort_values(['status', 'split', 'image_id']).reset_index(drop=True)
+    rep.to_csv(W + '/crop_fix_report.csv', index=False)
+    ap = rep[rep.status == 'apply']
+    L('crop fixes: edits %d | apply %d (dev %d, holdout %d) | skip %d | ERROR %d' % (len(rep), len(ap),
+      (ap.split == 'dev').sum(), (ap.split == 'holdout').sum(), (rep.status == 'skip').sum(), (rep.status == 'ERROR').sum()))
+    if (rep.status == 'ERROR').any():
+        raise ValueError('invalid crop fixes:\n' + rep.loc[rep.status == 'ERROR', ['image_id', 'problems']].to_string(index=False))
+    return {r.image_id: [r.x0, r.y0, r.x1, r.y1] for r in ap.itertuples()}
+
 def stage_arrays(res=224, overrides=None, min_side=8, tag=''):
-    # overrides = {image_id: [x0, y0, x1, y1]} replaces the union crop (e.g. from crop_fixes.json)
-    # tag is appended to every output name (img224<tag>.npy, lines<tag>.csv, ...), so fixed arrays
-    # (tag='_fix') sit next to the original ones instead of overwriting them
-    overrides = overrides or {}
+    # overrides = {image_id: [x0, y0, x1, y1]} replaces the union crop; None (default) applies
+    # crop_fixes.json via crop_fixes(), {} gives the original union crops
+    # tag is appended to every output name (img224<tag>.npy, lines<tag>.csv, ...)
+    if overrides is None: overrides = crop_fixes()
     man = pd.read_csv(W + '/manifest_frozen.csv', keep_default_na=False)
     meta = pd.read_csv(W + '/meta.csv', keep_default_na=False).set_index('image_id')
     t = pq.read_table(W + '/duwat.parquet').to_pandas(); pos = {v: i for i, v in enumerate(t['image_id'])}
@@ -146,7 +182,7 @@ def stage_arrays(res=224, overrides=None, min_side=8, tag=''):
     Ld.to_csv(W + '/lines%s.csv' % tag, index=False)
     np.save(W + '/img%d%s.npy' % (res, tag), np.stack(U)); np.save(W + '/img%d_lcn%s.npy' % (res, tag), np.stack(UL))
     np.save(W + '/lines%d%s.npy' % (res, tag), np.stack(LA)); np.save(W + '/lines%d_lcn%s.npy' % (res, tag), np.stack(LL))
-    L('arrays done', res, tag or '(original)', len(U), 'overrides used', sum(i in overrides for i in man.image_id), 'line rows', len(Ld), Ld.kind.value_counts().to_dict())
+    L('arrays done', res, tag, len(U), 'overrides used', sum(i in overrides for i in man.image_id), 'line rows', len(Ld), Ld.kind.value_counts().to_dict())
 
 def job_all():
     try:

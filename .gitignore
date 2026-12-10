@@ -1,0 +1,16 @@
+# macOS / editor
+.DS_Store
+
+# model weights, arrays and data (large or regenerable)
+*.pt
+*.pth
+*.npy
+*.npz
+*.parquet
+*.zip
+crops/
+work/
+
+# secrets
+.env
+*.env

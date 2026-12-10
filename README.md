@@ -3,12 +3,13 @@
 The handoff explanation below covers everything that has been done, the results, how reliable they are, the problems met and what is left.
 
 Folders
-- code/            Dec 6 pipeline (prep.py, lib.py, ensemble_analysis.py, 00_run_pipeline.ipynb), crop_fixer.html,
+- code/            Dec 6 pipeline (prep.py, lib.py, ensemble_analysis.py, 00_run_pipeline.ipynb, 03_cv_models_and_ensembles.ipynb), crop_fixer.html,
                    and stage_scripts/ = runnable code extracted from the original Colab docs 02-05.
 - colab_docs/      The original Colab step documents colab_00 to colab_06 verbatim, plus notes for colab_07/08.
 
 Order to rebuild from scratch on a Colab T4
-1. code/00_run_pipeline.ipynb (downloads the dataset, rebuilds groups + frozen split, checks sha256 = MATCH, builds arrays, runs models, ensembles).
+1. code/03_cv_models_and_ensembles.ipynb (downloads the dataset, rebuilds groups + frozen split, checks sha256 = MATCH, builds arrays, runs the CV models and ensembles vs the baseline).
+   code/00_run_pipeline.ipynb has the same setup and data sections, then the final training and holdout test of the two ensembles.
 2. Older stage scripts (frozen probes, HOG/ResNet18, first fine-tune runs, error analysis, robustness) are in code/stage_scripts and only needed to reproduce the Dec 5 tables.
 
 Caveats
@@ -192,14 +193,15 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | code/prep.py | Metadata, groups, frozen split (sha256 check), 224/448 arrays, per-crop table, crop overrides |
 | code/lib.py | Fine-tuning, augmentations, line crops, CV queue, bootstrap summaries, ten configs |
 | code/ensemble_analysis.py | Ensembles with paired CIs |
-| code/final.py | Final training of the ensemble members on all dev images, holdout scoring of the two ensembles, saved weights (load_member / predict_ensemble), confusion matrices, model card (notebook section 6) |
+| code/final.py | Final training of the ensemble members on all dev images, holdout scoring of the two ensembles, saved weights (load_member / predict_ensemble), confusion matrices, model card (00_run_pipeline.ipynb section 3) |
 | code/01_crop_fixes_rerun.ipynb | Notebook: apply crop fixes, quick (seed 0) and full (3 seeds) comparison, Drive backup; it embeds crop_fixes.py (validate crop_fixes.json, fixed configs, fixed-vs-original and ensemble-vs-baseline tables) |
 | code/02_explore_hicma.ipynb | Exploration of the HICMA dataset (styles, sources, image shapes, duplicates, page groups, overlap with DuwatBench) |
 | crop-fix-experiment/crop_fixes.json | Your crop corrections (Dec 9) |
 | duplicate-review/ | Manual duplicate review (Nov 26) converted to image ids: `manual_duplicates.csv`, `pixel_hashes.csv`, README; applied by `prep.manual_duplicates()` |
 | crop-fix-experiment/crop-fix-results.md | Seed-0 results: fixed vs original crops |
 | model-and-crop-fix-results.md | 3-seed results (Dec 10): fixed vs original crops |
-| code/00_run_pipeline.ipynb | Notebook running the Dec 6 pipeline end to end |
+| code/00_run_pipeline.ipynb | Notebook: data preparation, then final training and holdout test of the two ensembles |
+| code/03_cv_models_and_ensembles.ipynb | Notebook: data preparation, then CV runs of the baseline and ensemble members, single-model and ensemble comparisons vs the baseline |
 | code/crop_fixer.html | Crop-fixing tool with auto-flagging |
 | code/stage_scripts/ | Runnable files extracted from colab_02 to colab_05 (frozen probes, HOG/ResNet18, ViT fine-tune, error analysis, near-duplicate check, robustness, error table, demo) |
 | colab_docs/colab_00 ... colab_06 | The original Colab step documents, verbatim |

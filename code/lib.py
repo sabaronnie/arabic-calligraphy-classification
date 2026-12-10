@@ -60,6 +60,8 @@ def prep(xb, cfg, train, norm):
     if cfg.get('gray'): x = lum(x)
     return (x - norm[0].to(dev)) / norm[1].to(dev)
 
+# Holdout images left out of holdout scoring (the frozen split itself is unchanged; they are still never trained on).
+HOLDOUT_EXCLUDE = {'5_124.jpg': 'same image as dev 1_34.jpg (manual duplicate review, LEAK: holdout vs dev); alef wasla kept them in different groups'}
 DATA = {}
 def data():
     if DATA: return DATA
@@ -69,6 +71,7 @@ def data():
         man['group'] = man.image_id.map(gm).fillna(man.group.astype(str))
     classes = sorted(man['style'].unique()); cidx = {c: i for i, c in enumerate(classes)}
     DATA.update(man=man, classes=classes, y=np.array([cidx[s] for s in man['style']]), devm=man.holdout.values == 0,
+        hom=(man.holdout.values == 1) & ~man.image_id.isin(list(HOLDOUT_EXCLUDE)).values,   # holdout scoring mask: 240 images
         folds={s: pd.to_numeric(man['fold_s%d' % s], errors='coerce').fillna(-1).astype(int).values for s in range(5)}, arr={})
     if os.path.exists(W + '/lines.csv'): DATA['lines'] = pd.read_csv(W + '/lines.csv')
     return DATA

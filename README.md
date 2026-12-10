@@ -48,7 +48,7 @@ Near-identical images (same transcription written twice, same source page, same 
 4. **Freeze.** manifest_frozen.csv with sha256 b318ae3d2c220987358feaa1957db62b890c2a8e17864d40b8c66ab0cda9d31f. After each Colab wipe the whole thing was rebuilt from the dataset and the hash matched exactly (twice), so all results use identical splits.
 5. **Decision rule.** One model beats another only if the paired group-bootstrap 95% CI of the macro-F1 difference is above zero; otherwise the simpler or cheaper model wins.
 
-Disclosed deviations: old test-set groups were not excluded from the new holdout (the old split manifest is unavailable); our groups (564) differ slightly from the earlier report (582); 24 holdout images have a dHash neighbour in dev (mostly false matches); an embedding check found 5 holdout images with cosine ≥ 0.95 to a dev image, and removing them leaves holdout scores unchanged.
+Disclosed deviations: old test-set groups were not excluded from the new holdout (the old split manifest is unavailable); our groups (564) differ slightly from the earlier report (582); 24 holdout images have a dHash neighbour in dev (mostly false matches); one holdout image, 5_124.jpg, is the same image as dev 1_34.jpg (found by the manual duplicate review; their transcriptions differ only by alef wasla, so they were not grouped) and is left out of holdout scoring from Dec 10 on (240 images; `HOLDOUT_EXCLUDE` in lib.py, the split is unchanged); an embedding check found 5 holdout images with cosine ≥ 0.95 to a dev image, and removing them leaves holdout scores unchanged.
 
 ### 4. Chronology: what was done, in order
 
@@ -175,7 +175,7 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 7. **Explain why the ensemble works (B1).** From the out-of-fold predictions: CLIP/DINOv2 disagreement rate, correlation of their errors, and per class the images the ensemble fixes and breaks relative to DINOv2 alone. This tests the hypothesis in section 5.3 and is material for the report's discussion. No GPU.
 8. Confirm the final ensemble members (leading choice: CLIP 224 + DINOv2 448, optionally + DINOv2 8 blocks), using steps 5-7.
 9. **Lock the final choice before the second look (A1).** Write a short `final_choice.md`: ensemble members, seeds, combining rule and weights, crop version used for the holdout (with or without fixes), and the metrics to be reported. Commit it to git before any holdout scoring; the commit time is the proof that the choice came first.
-10. Write and run the final-training cell (all 1,011 dev images, 3 seeds); score the 241-image holdout exactly as locked in step 9 and label it the second look.
+10. Write and run the final-training cell (all 1,011 dev images, 3 seeds); score the holdout without 5_124.jpg (240 images, `lib.data()['hom']`) exactly as locked in step 9 and label it the second look.
 11. **Finish the incomplete scripts (D2).** Replace `stage_scripts/04d_holdout_run_SPECIFICATION_ONLY.py` with the script that actually ran in step 10, and complete `05b_demo_app_PARTIAL.py` so the demo serves the final ensemble.
 12. Back up outputs before the next recycle (Drive needs an approval click from you in Colab).
 13. Update final_results_and_analysis.md section 6 (still says 448 px results are pending) and add final-run code to the project docs.

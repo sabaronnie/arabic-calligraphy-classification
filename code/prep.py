@@ -1,6 +1,6 @@
 """EECE 693 / DuwatBench: full rebuild of metadata, groups, frozen split and image arrays.
 
-Paths are relative to the repo root (00_run_pipeline.ipynb clones the repo and changes into it).
+Paths are relative to the repo root (04_main_ensemble_training_and_testing.ipynb clones the repo and changes into it).
 Inputs are read from the repo; generated files go to work/ (git-ignored). Run with work/duwat.parquet present:
     exec(open('code/prep.py').read(), globals())
     start('prep', job_all)      # background thread (code/jobs.py); the cell returns at once

@@ -168,7 +168,7 @@ def score_final():
     e3, e2 = list(ENSEMBLES)
     (ci3, ci2), cid = _boot(yh, [allseed[e3], allseed[e2]], gh)
     per_class = {e: dict(zip(classes, f1_score(yh, allseed[e], average=None, labels=range(len(classes))).round(3).tolist())) for e in ENSEMBLES}
-    # dev out-of-fold confusion matrices for the two ensembles (from the CV runs of 03_cv_models_and_ensembles.ipynb, if present in work/)
+    # dev out-of-fold confusion matrices for the two ensembles (from CV out-of-fold files work/oof_<config>_s<seed>_f<fold>.npy, if present)
     dev_oof = {}
     idx = np.where(D['devm'])[0]
     for e, mem in ENSEMBLES.items():

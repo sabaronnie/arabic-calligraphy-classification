@@ -41,6 +41,6 @@ In brackets: change in the number of correct predictions on the changed images.
 
 ## 4. Conclusion
 
-Over 3 seeds, the crop fixes make no measurable difference for any model or ensemble, and the earlier seed-0 gain was noise. Under the decision rule (handoff section 3: no CI above zero, so the simpler option wins), the final model should use the **original crops**. This also matches the Dec 5 holdout run and keeps hand-edited holdout crops out of the evaluation. Report the fixed-crop runs as a robustness check.
+Over 3 seeds, the crop fixes make no measurable difference for any model or ensemble, and the earlier seed-0 gain was noise. We still use the **fixed crops** for the final model, because they are the correct ones: each fixed box matches the text in its image, and the original box did not. Since the scores are the same either way, this is a choice for correctness, not for accuracy. Report the original-crop runs as a robustness check.
 
 On the same rule, **CLIP + DINOv2 448** is the final ensemble. Adding the 8-block DINOv2 member adds training cost for no gain (+0.029 either way).

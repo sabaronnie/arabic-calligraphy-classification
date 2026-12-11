@@ -1,6 +1,4 @@
-# EECE 693 handoff package (Dec 9, 2026)
 
-The handoff explanation below covers everything that has been done, the results, how reliable they are, the problems met and what is left.
 
 Folders
 - code/            Dec 6 pipeline (prep.py, lib.py, ensemble_analysis.py, 04_main_ensemble_training_and_testing.ipynb), crop_fixer.html,
@@ -22,7 +20,7 @@ Caveats
 
 ## EECE 693: Arabic calligraphy style classification (DuwatBench) - full handoff explanation
 
-Prepared Dec 9, 2026. Deadline: Dec 13. This document explains everything that has been done, why, what the numbers mean, what went wrong, and what is left. The code is in `code/`, the original Colab step documents are in `colab_docs/`.
+This document explains everything that has been done, why, what the numbers mean, what went wrong, and what is left. The code is in `code/`, the original Colab step documents are in `colab_docs/`.
 
 ---
 

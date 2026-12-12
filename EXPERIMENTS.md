@@ -21,7 +21,7 @@ Status key: **adopted** — in the final model. **rejected** — measured and no
 Does near-duplicate leakage inflate the score? Grouped splitting keeps duplicates and variants of
 the same piece in one fold. A metadata-only baseline (image statistics, no pixels) scores 0.309
 against a 0.167 chance level, which already signals that crop shape carries label information.
-Code `code/01_explore_data.ipynb`, `code/02_leakage_inflation_c1.ipynb`,
+Code `code/02_explore_duwatbench.ipynb`, `code/03_leakage_inflation_c1.ipynb`,
 `code/stage_scripts/03c_leakage_inflation_c1.py` · results `results/duplicate-review.md`,
 `claude/protocol_and_frozen_probe_results.md`
 
@@ -62,7 +62,7 @@ Code `claude/colab_07_rebuild_prep_and_experiment_lib_code.md`,
 Do manually corrected union-box crops beat the automatic ones? All models tie, largest difference
 0.003, every interval straddling zero. Question closed.
 Code `code/crop_fixer.html`, `data/crop_fixes.json`,
-`code/03_model_and_crop_selection.ipynb` · results `results/crop-fix-results.md`,
+`code/04_model_and_crop_selection.ipynb` · results `results/crop-fix-results.md`,
 `results/model-and-crop-fix-results.md`
 
 ### 2.3 Ensemble selection — adopted (final model)
@@ -71,7 +71,7 @@ with the interval clear of zero. Holdout confirms at 0.907 (mean of three per-se
 0.921 (three seeds merged into one prediction set). Selection was made on dev; the holdout was
 used only to confirm.
 Code `code/ensemble_analysis.py`, `code/final.py`,
-`code/04_main_ensemble_training_and_testing.ipynb` · results
+`code/05_main_ensemble_training_and_testing.ipynb` · results
 `claude/final_results_and_analysis.md`
 
 ---
@@ -83,7 +83,7 @@ should help. Every attempt tied or hurt.
 
 ### 3.1 Direct merge — rejected
 HICMA manuscript line crops added to training.
-Code `code/hicma_prep.py`, `code/hicma_exp.py`,
+Code `code/01_explore_hicma.ipynb`, `code/hicma_prep.py`, `code/hicma_exp.py`,
 `claude/colab_09_hicma_experiment_code.md` · results `results/hicma-results.md`
 
 ### 3.2 Adding HICMA Thuluth — rejected
@@ -184,8 +184,9 @@ fusion `log p = log p_base + w log p_geom` with `w` chosen inside each training 
   stroke-rendered images, which DuwatBench photographs are not.
 
 Consistent with the HICMA conclusion: features the image models already capture don't help.
-Code `claude/colab_10_geometry_features_code.md` — **not yet extracted to `code/`**, unlike
-colab_07/08 · results `results/geometry-option1-results.md`
+Code `code/06_geometry_option1.ipynb` (the all-in-one notebook, on main), with the three scripts it
+embeds — `geom_feats.py`, `geom_exp.py`, `geom_calliar_check.py` — also written out verbatim in
+`claude/colab_10_geometry_features_code.md` · results `results/geometry-option1-results.md`
 
 **Known caveat to state in the report:** the baseline OOF probabilities for a fold's *training*
 images come from models that saw that fold's test images, so the single scalar `w` was selected
@@ -266,12 +267,11 @@ Code `colab_docs/naskh-explainability-code.md` · results `results/naskh-explain
   model's predictions, and report a disagreement rate. Do not relabel the model's errors and
   rescore — that raises the score by construction.
 - `HANDOFF_EXPLANATION.md` is still at the repository root though its content is in the README.
-- **`colab_docs/` is incomplete.** It stops at the combined `colab_07_and_08_..._notes.md`, which
-  is deliberately notes-only because that code was extracted to `code/prep.py`, `code/lib.py` and
-  `code/ensemble_analysis.py`. But `colab_09_hicma_experiment_code.md` and
-  `colab_10_geometry_features_code.md` exist only in the project docs and were never copied into
-  the repository, and `colab_11_hicma_repaint_code.md` is loose at the root. For colab_09 the
-  code is in `code/` anyway (`hicma_prep.py`, `hicma_exp.py`); for colab_10 it is not — those
-  three scripts exist nowhere but inside that doc.
-- Teammates restructured `code/` on `main`; the `results/` and `data/` reorganisation on
-  `ronniebranch` will conflict.
+- **`colab_docs/` is missing two step documents.** `colab_09_hicma_experiment_code.md` and
+  `colab_10_geometry_features_code.md` exist only in the project docs. Neither loses code — 09's
+  scripts are in `code/` (`hicma_prep.py`, `hicma_exp.py`) and 10's are embedded in
+  `code/06_geometry_option1.ipynb` — but the explanatory text that went with them is not in the
+  repository.
+- Merged with `main` on Dec 13; the notebook renumbering (01-06) and the `results/`, `data/`,
+  `figures/` reorganisation are now reconciled. Maria's and Tracy's branches were cut before
+  this and will need the same merge.

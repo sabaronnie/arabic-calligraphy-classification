@@ -1,9 +1,15 @@
 
 
+Start here: EXPERIMENTS.md indexes every experiment, its result, and where its code and numbers live.
+
 Folders
-- code/            Dec 6 pipeline (prep.py, lib.py, ensemble_analysis.py, 05_main_ensemble_training_and_testing.ipynb), crop_fixer.html,
-                   and stage_scripts/ = runnable code extracted from the original Colab docs 02-05.
-- colab_docs/      The original Colab step documents colab_00 to colab_06 verbatim, plus notes for colab_07/08.
+- code/            Pipeline (prep.py, lib.py, ensemble_analysis.py, final.py) and the numbered notebooks 01-06,
+                   crop_fixer.html, and stage_scripts/ = runnable code extracted from the original Colab docs 02-05.
+- colab_docs/      The original Colab step documents colab_00 to colab_06 verbatim, plus notes for colab_07/08
+                   and the later code documents.
+- results/         One write-up per experiment. EXPERIMENTS.md says which belongs to what.
+- data/            Inputs and review artefacts: crop_fixes.json, manual_duplicates.csv, pixel_hashes.csv.
+- figures/         Confusion matrices, SHAP overlays and example sheets referenced from results/.
 
 Order to rebuild from scratch on a Colab T4
 1. code/05_main_ensemble_training_and_testing.ipynb (downloads the dataset, rebuilds groups + frozen split, checks sha256 = MATCH, builds arrays, trains the final ensembles and scores them on the holdout).
@@ -188,18 +194,22 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | Path | What it is |
 |---|---|
 | README.md | This file: package index, run order and the handoff explanation |
+| EXPERIMENTS.md | Index of every experiment: question, result, status, and paths to its code and results |
 | code/prep.py | Metadata, groups, frozen split (sha256 check), 224/448 arrays, per-crop table, crop overrides |
 | code/lib.py | Fine-tuning, augmentations, line crops, CV queue, bootstrap summaries, ten configs |
 | code/ensemble_analysis.py | Ensembles with paired CIs |
 | code/final.py | Final training of the ensemble members on all dev images, holdout scoring of the two ensembles, saved weights (load_member / predict_ensemble), confusion matrices, model card (05_main_ensemble_training_and_testing.ipynb section 3) |
 | code/04_model_and_crop_selection.ipynb | Notebook: apply crop fixes, quick (seed 0) and full (3 seeds) comparison, Drive backup; it embeds crop_fixes.py (validate crop_fixes.json, fixed configs, fixed-vs-original and ensemble-vs-baseline tables) |
 | code/01_explore_hicma.ipynb | Exploration of the HICMA dataset (styles, sources, image shapes, duplicates, page groups, overlap with DuwatBench) |
-| crop-fix-experiment/crop_fixes.json | Your crop corrections (Dec 9) |
-| duplicate-review/ | Manual duplicate review (Nov 26) converted to image ids: `manual_duplicates.csv`, `pixel_hashes.csv`, README; applied by `prep.manual_duplicates()` |
-| crop-fix-experiment/crop-fix-results.md | Seed-0 results: fixed vs original crops |
-| model-and-crop-fix-results.md | 3-seed results (Dec 10): fixed vs original crops |
+| data/crop_fixes.json | Your crop corrections (Dec 9) |
+| data/manual_duplicates.csv, data/pixel_hashes.csv | Manual duplicate review (Nov 26) converted to image ids; applied by `prep.manual_duplicates()`. Write-up in results/duplicate-review.md |
+| results/crop-fix-results.md | Seed-0 results: fixed vs original crops |
+| results/model-and-crop-fix-results.md | 3-seed results (Dec 10): fixed vs original crops |
 | code/05_main_ensemble_training_and_testing.ipynb | Notebook: data preparation, then final training and holdout test of the two ensembles |
 | code/crop_fixer.html | Crop-fixing tool with auto-flagging |
 | code/stage_scripts/ | Runnable files extracted from colab_02 to colab_05 (frozen probes, HOG/ResNet18, ViT fine-tune, error analysis, near-duplicate check, robustness, error table, demo) |
 | colab_docs/colab_00 ... colab_06 | The original Colab step documents, verbatim |
 | colab_docs/colab_07_and_08_... | Notes that went with prep.py, lib.py and the extra configs |
+| colab_docs/colab_11_..., explainability-code.md, naskh-explainability-code.md | Later code documents (HICMA repaint, explainability) |
+| results/ | One write-up per experiment; see EXPERIMENTS.md for the map |
+| figures/ | Confusion matrices and SHAP overlay sheets referenced from results/ |

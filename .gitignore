@@ -17,3 +17,5 @@ work/
 
 # colab specific
 work/
+
+__pycache__/

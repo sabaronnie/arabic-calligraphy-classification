@@ -45,7 +45,7 @@ Three mechanisms, one per stage. Split: stratified by style so every fold carrie
 Nasta'liq class. Training: each unit weighted `1 / (class_count × units_from_source_image)`,
 resampled with replacement each epoch; loss is plain unweighted cross-entropy, so the correction
 is applied once, in the sampler only. Evaluation: macro-F1, unweighted over six classes.
-Code `code/lib.py` lines 116-117 · see §6 for the evidence that imbalance was not the limiting
+Code `code/lib.py` lines 116-117 · see §7 for the evidence that imbalance was not the limiting
 factor
 
 ---
@@ -164,9 +164,38 @@ Results `results/cutcrop-averaging-results.md`
 
 ---
 
-## 6. Explainability and error analysis
+## 6. Stroke-geometry features (Option 1) — rejected
 
-### 6.1 Explainer comparison — SHAP adopted for case studies
+### 6.1 Geometry features alone and fused with the image models
+Can explicit measurements of the hand — stroke width and thick-thin contrast, skeleton topology,
+stroke direction, curvature proxy, plus a separate layout set, about 40 features — add anything a
+fine-tuned ViT doesn't already capture? Gradient-boosted trees on the features alone, then late
+fusion `log p = log p_base + w log p_geom` with `w` chosen inside each training split.
+- Geometry alone: 0.661 (stroke set) and 0.663 (all features) against 0.167 chance. Real signal.
+  Strongest on Thuluth (0.83) and Kufic (0.70), weakest on Naskh (0.53) — the same class.
+- Fused with the CLIP + DINOv2-224 ensemble (0.8696): −0.0003 and −0.0018, fixed-weight variants
+  +0.0004 and +0.0015. Every interval straddles zero.
+- Fused with single DINOv2 (0.8499): +0.004 and +0.005, intervals about −0.007 to +0.017 —
+  smaller than what adding CLIP gives on its own (+0.020).
+- The inner weight selection mostly chose w between 0 and 0.3, so it found little value either.
+- Why: the preview sheet shows the ink/skeleton extractor traces backgrounds, frames, ornaments
+  and stains on real DuwatBench images. The features are noisiest exactly where the images are
+  hard. A Calliar check puts the extractor at F1 0.995 at 2 px tolerance — but only on clean
+  stroke-rendered images, which DuwatBench photographs are not.
+
+Consistent with the HICMA conclusion: features the image models already capture don't help.
+Code `claude/colab_10_geometry_features_code.md` — **not yet extracted to `code/`**, unlike
+colab_07/08 · results `results/geometry-option1-results.md`
+
+**Known caveat to state in the report:** the baseline OOF probabilities for a fold's *training*
+images come from models that saw that fold's test images, so the single scalar `w` was selected
+slightly optimistically.
+
+---
+
+## 7. Explainability and error analysis
+
+### 7.1 Explainer comparison — SHAP adopted for case studies
 SHAP, LIME and Grad-CAM compared on 48 dev images by deletion and restoration of the regions each
 marks important. SHAP best, LIME second, Grad-CAM third but close on most styles and weak on
 Ruq'ah and Thuluth. Grad-CAM is ~200× faster (0.02 s against ~4 s); LIME most consistent across
@@ -175,7 +204,7 @@ effects, so a deletion-based ranking favours them structurally. Grad-CAM finishi
 that is the more interesting half.
 Code `colab_docs/explainability-code.md` · results `results/explainability-results.md`
 
-### 6.2 What drives the model — diagnostic
+### 7.2 What drives the model — diagnostic
 SHAP plus input edits, 3 seeds of DINOv2-224, on the 240 holdout images.
 - Letter shapes dominate: wiping the ink drops macro-F1 from 0.89 to 0.35; shuffling patches 0.35.
 - **Padding is not a shortcut.** It covers ~46% of a padded input and receives ~5% of the
@@ -190,7 +219,7 @@ was tuned or selected from it. State this explicitly in the report.
 Code `colab_docs/explainability-code.md` · results `results/explainability-results.md`, figures `figures/shap-errors-1.png`,
 `figures/shap-errors-2.png`
 
-### 6.3 Naskh case study — diagnostic, and the main error-analysis finding
+### 7.3 Naskh case study — diagnostic, and the main error-analysis finding
 The baseline retrained per fold so each Naskh image is explained by a model that never saw it.
 The 14 persistently misread Naskh images get ~3% Naskh and ~95% Thuluth, against 91% for correct
 Naskh. Their SHAP evidence sits less on ink (15% versus 26%), and they are squarer (33% padding
@@ -214,7 +243,7 @@ Code `colab_docs/naskh-explainability-code.md` · results `results/naskh-explain
 
 ---
 
-## 7. Sources investigated and not used
+## 8. Sources investigated and not used
 
 - **Muharaf** — 1,644 pages, 36,311 lines, 19th-21st century, with transcriptions and writer tags
   but no style labels; everyday handwriting rather than calligraphy. Usable only as an
@@ -230,12 +259,19 @@ Code `colab_docs/naskh-explainability-code.md` · results `results/naskh-explain
 
 ---
 
-## 8. Open items
+## 9. Open items
 
 - One holdout image is unaccounted for: every holdout confusion matrix sums to 240, not 241.
 - Label-noise estimate. If pursued, review a **random** sample stratified by style, blind to the
   model's predictions, and report a disagreement rate. Do not relabel the model's errors and
   rescore — that raises the score by construction.
 - `HANDOFF_EXPLANATION.md` is still at the repository root though its content is in the README.
+- **`colab_docs/` is incomplete.** It stops at the combined `colab_07_and_08_..._notes.md`, which
+  is deliberately notes-only because that code was extracted to `code/prep.py`, `code/lib.py` and
+  `code/ensemble_analysis.py`. But `colab_09_hicma_experiment_code.md` and
+  `colab_10_geometry_features_code.md` exist only in the project docs and were never copied into
+  the repository, and `colab_11_hicma_repaint_code.md` is loose at the root. For colab_09 the
+  code is in `code/` anyway (`hicma_prep.py`, `hicma_exp.py`); for colab_10 it is not — those
+  three scripts exist nowhere but inside that doc.
 - Teammates restructured `code/` on `main`; the `results/` and `data/` reorganisation on
   `ronniebranch` will conflict.

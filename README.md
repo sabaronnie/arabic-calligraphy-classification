@@ -1,17 +1,17 @@
 
 
 Folders
-- code/            Dec 6 pipeline (prep.py, lib.py, ensemble_analysis.py, 04_main_ensemble_training_and_testing.ipynb), crop_fixer.html,
+- code/            Dec 6 pipeline (prep.py, lib.py, ensemble_analysis.py, 05_main_ensemble_training_and_testing.ipynb), crop_fixer.html,
                    and stage_scripts/ = runnable code extracted from the original Colab docs 02-05.
 - colab_docs/      The original Colab step documents colab_00 to colab_06 verbatim, plus notes for colab_07/08.
 
 Order to rebuild from scratch on a Colab T4
-1. code/04_main_ensemble_training_and_testing.ipynb (downloads the dataset, rebuilds groups + frozen split, checks sha256 = MATCH, builds arrays, trains the final ensembles and scores them on the holdout).
-2. code/03_model_and_crop_selection.ipynb (dev CV, seeds 0-2, of the baseline, CLIP and DINOv2 448 / 8-block members on original and fixed crops). Two uses: the effect of the crop fixes (`compare_fix`), and the model and ensemble comparison (`ens_table`: each single model and the CLIP+DINOv2 224, CLIP+DINOv2 448 and CLIP+448+8-block ensembles vs the DINOv2 baseline, with paired group-bootstrap CIs, on each crop version).
+1. code/05_main_ensemble_training_and_testing.ipynb (downloads the dataset, rebuilds groups + frozen split, checks sha256 = MATCH, builds arrays, trains the final ensembles and scores them on the holdout).
+2. code/04_model_and_crop_selection.ipynb (dev CV, seeds 0-2, of the baseline, CLIP and DINOv2 448 / 8-block members on original and fixed crops). Two uses: the effect of the crop fixes (`compare_fix`), and the model and ensemble comparison (`ens_table`: each single model and the CLIP+DINOv2 224, CLIP+DINOv2 448 and CLIP+448+8-block ensembles vs the DINOv2 baseline, with paired group-bootstrap CIs, on each crop version).
 3. Older stage scripts (frozen probes, HOG/ResNet18, first fine-tune runs, error analysis, robustness) are in code/stage_scripts and only needed to reproduce the Dec 5 tables.
 
 Caveats
-- Keep the Colab tab visible while jobs run. 04_main_ensemble_training_and_testing.ipynb clones this repo into Colab and works from its root: push your changes before running. Generated files go to work/ in the clone (git-ignored), which is erased when the runtime is recycled; copy results out.
+- Keep the Colab tab visible while jobs run. 05_main_ensemble_training_and_testing.ipynb clones this repo into Colab and works from its root: push your changes before running. Generated files go to work/ in the clone (git-ignored), which is erased when the runtime is recycled; copy results out.
 - 04d (one-shot holdout run) and 05b (demo) are incomplete in the original documents: see the notes at the top of each file.
 - The holdout was scored once on Dec 5; any new model scored on it is a second look.
 - Nothing for the final ensemble training on all dev images has been written yet.
@@ -165,9 +165,9 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 ### 11. What is left (in order)
 1. [DONE] You finish reviewing flagged crops and send `crop_fixes.json`.
 2. [DONE] **Validate `crop_fixes.json` before using it (A5).** Check that every image id exists, every box lies inside its image with x0 < x1 and y0 < y1, and no id appears twice. Count how many fixes fall in dev and how many in the holdout, and record both counts. (crop_fixer.html has not been tested against the real dataset API; see section 9.)
-   *Status Dec 9:* `crop_fixes.json` received (184 flagged crops reviewed, 35 edited). File-level checks pass: boxes in order, inside the stated image size, at least 8 px, no duplicates. One edit (naskh38.jpg) has a mixed label and is outside the 1,252-image study, so it is skipped. Checks that need the dataset (ids, image sizes, row index, dev/holdout membership) run in `code/03_model_and_crop_selection.ipynb`, cell 2.
+   *Status Dec 9:* `crop_fixes.json` received (184 flagged crops reviewed, 35 edited). File-level checks pass: boxes in order, inside the stated image size, at least 8 px, no duplicates. One edit (naskh38.jpg) has a mixed label and is outside the 1,252-image study, so it is skipped. Checks that need the dataset (ids, image sizes, row index, dev/holdout membership) run in `code/04_model_and_crop_selection.ipynb`, cell 2.
 3. [DONE] Rebuild arrays at 224 and 448 px with the fixes; note which fixed images are in the holdout; rerun the baseline and ensemble members on the same seeds.
-   *Status Dec 9:* written, not yet run: `code/03_model_and_crop_selection.ipynb` and `code/crop_fixes.py`. Fixed arrays are saved as `img224_fix` and `img448_fix` next to the originals, and the fixed configs are `<config>_fix`, so original and fixed runs coexist and are compared pairwise (`compare_fix`, `ens_table`). `prep.stage_arrays` gained a `tag` argument and a `union_crop` helper; its output is unchanged.
+   *Status Dec 9:* written, not yet run: `code/04_model_and_crop_selection.ipynb` and `code/crop_fixes.py`. Fixed arrays are saved as `img224_fix` and `img448_fix` next to the originals, and the fixed configs are `<config>_fix`, so original and fixed runs coexist and are compared pairwise (`compare_fix`, `ens_table`). `prep.stage_arrays` gained a `tag` argument and a `union_crop` helper; its output is unchanged.
    *Status Dec 10:* run on seeds 0-2; results in `model-and-crop-fix-results.md` (all ties).
 4. [DONE] **Leakage-inflation run (C1).** Train the baseline (DINOv2 224, last 4 blocks) on a plain StratifiedKFold over dev that ignores groups, with the same seeds, and compare it with the grouped-CV score. The gap measures how much the old protocol inflated results and gives section 3 a headline number. About 11 min on a T4.
 5. [REMOVE] **Ensemble weights and combining rule (B3).** Using the saved out-of-fold predictions (no GPU), compare equal vs tuned member weights and averaging log-probabilities (current) vs probabilities. Tune weights in nested CV (fit on 4 folds, score on the 5th) so the comparison is not optimistic. Keep equal weights unless the paired group-bootstrap CI says otherwise (decision rule, section 3).
@@ -191,14 +191,14 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | code/prep.py | Metadata, groups, frozen split (sha256 check), 224/448 arrays, per-crop table, crop overrides |
 | code/lib.py | Fine-tuning, augmentations, line crops, CV queue, bootstrap summaries, ten configs |
 | code/ensemble_analysis.py | Ensembles with paired CIs |
-| code/final.py | Final training of the ensemble members on all dev images, holdout scoring of the two ensembles, saved weights (load_member / predict_ensemble), confusion matrices, model card (04_main_ensemble_training_and_testing.ipynb section 3) |
-| code/03_model_and_crop_selection.ipynb | Notebook: apply crop fixes, quick (seed 0) and full (3 seeds) comparison, Drive backup; it embeds crop_fixes.py (validate crop_fixes.json, fixed configs, fixed-vs-original and ensemble-vs-baseline tables) |
-| code/01_explore_data.ipynb | Exploration of the HICMA dataset (styles, sources, image shapes, duplicates, page groups, overlap with DuwatBench) |
+| code/final.py | Final training of the ensemble members on all dev images, holdout scoring of the two ensembles, saved weights (load_member / predict_ensemble), confusion matrices, model card (05_main_ensemble_training_and_testing.ipynb section 3) |
+| code/04_model_and_crop_selection.ipynb | Notebook: apply crop fixes, quick (seed 0) and full (3 seeds) comparison, Drive backup; it embeds crop_fixes.py (validate crop_fixes.json, fixed configs, fixed-vs-original and ensemble-vs-baseline tables) |
+| code/01_explore_hicma.ipynb | Exploration of the HICMA dataset (styles, sources, image shapes, duplicates, page groups, overlap with DuwatBench) |
 | crop-fix-experiment/crop_fixes.json | Your crop corrections (Dec 9) |
 | duplicate-review/ | Manual duplicate review (Nov 26) converted to image ids: `manual_duplicates.csv`, `pixel_hashes.csv`, README; applied by `prep.manual_duplicates()` |
 | crop-fix-experiment/crop-fix-results.md | Seed-0 results: fixed vs original crops |
 | model-and-crop-fix-results.md | 3-seed results (Dec 10): fixed vs original crops |
-| code/04_main_ensemble_training_and_testing.ipynb | Notebook: data preparation, then final training and holdout test of the two ensembles |
+| code/05_main_ensemble_training_and_testing.ipynb | Notebook: data preparation, then final training and holdout test of the two ensembles |
 | code/crop_fixer.html | Crop-fixing tool with auto-flagging |
 | code/stage_scripts/ | Runnable files extracted from colab_02 to colab_05 (frozen probes, HOG/ResNet18, ViT fine-tune, error analysis, near-duplicate check, robustness, error table, demo) |
 | colab_docs/colab_00 ... colab_06 | The original Colab step documents, verbatim |

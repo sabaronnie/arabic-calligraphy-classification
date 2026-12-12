@@ -1,6 +1,6 @@
 """EECE 693 / DuwatBench: full rebuild of metadata, groups, frozen split and image arrays.
 
-Paths are relative to the repo root (05_main_ensemble_training_and_testing.ipynb clones the repo and changes into it).
+Paths are relative to the repo root (the setup cell of each notebook unzips the uploaded project to /content/arabic-calligraphy-classification and changes into it).
 Inputs are read from the repo; generated files go to work/ (git-ignored). Run with work/duwat.parquet present:
     exec(open('code/prep.py').read(), globals())
     start('prep', job_all)      # background thread (code/jobs.py); the cell returns at once
@@ -271,7 +271,7 @@ def stage_arrays(res=224, overrides=None, min_side=8, tag=''):
 
 def job_all():
     if not os.path.exists(W + '/duwat.parquet'):
-        raise FileNotFoundError('%s/duwat.parquet missing (cwd %s): run the clone cell, then the download cell' % (W, os.getcwd()))
+        raise FileNotFoundError('%s/duwat.parquet missing (cwd %s): run the setup cell (project zip), then the download cell' % (W, os.getcwd()))
     try:
         if not os.path.exists(W + '/meta.csv'): stage_meta()
         ok = stage_groups()

@@ -11,7 +11,7 @@ Order to rebuild from scratch on a Colab T4
 3. Older stage scripts (frozen probes, HOG/ResNet18, first fine-tune runs, error analysis, robustness) are in code/stage_scripts and only needed to reproduce the Dec 5 tables.
 
 Caveats
-- Keep the Colab tab visible while jobs run. 05_main_ensemble_training_and_testing.ipynb clones this repo into Colab and works from its root: push your changes before running. Generated files go to work/ in the clone (git-ignored), which is erased when the runtime is recycled; copy results out.
+- Keep the Colab tab visible while jobs run. Upload the project zip to /content in Colab and run the setup cell, which unzips it to /content/arabic-calligraphy-classification and works from its root. Generated files go to work/ in the project folder, which is erased when the runtime is recycled; copy results out.
 - 04d (one-shot holdout run) and 05b (demo) are incomplete in the original documents: see the notes at the top of each file.
 - The holdout was scored once on Dec 5; any new model scored on it is a second look.
 - Nothing for the final ensemble training on all dev images has been written yet.

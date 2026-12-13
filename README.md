@@ -32,25 +32,20 @@ The holdout results represent a second evaluation of the dataset and should be r
 
 ## Project Structure
 
-- `code/` – Training pipeline, notebooks, inference and evaluation scripts.
-- `colab_docs/` – Original Google Colab documentation.
-- `data/` – Dataset-related metadata and crop corrections.
-- `results/` – Experiment results, predictions and analysis.
-- `figures/` – Confusion matrices, explainability plots and visualizations.
-- `EXPERIMENTS.md` – Complete index of experiments, findings and corresponding files.
+| Folder | Contents |
+| --- | --- |
+| [Code](code/README.md) | Notebooks, shared pipeline code, experiment scripts, and baseline checks. |
+| [Results](results/README.md) | Findings, metric tables, and predictions grouped by experiment. |
+| [Data](data/README.md) | DuwatBench crop coordinates, reviewed duplicate pairs, and image fingerprints. |
+| [Figures](figures/) | Confusion matrices, explainability plots, and other result visuals. |
 
-## How to Run
+The [experiment index](EXPERIMENTS.md) links each experiment to its code and findings.
 
-The main environment is Google Colab with a Tesla T4 GPU.
+## Main notebooks
 
-1. Upload the project ZIP to `/content` in Colab.
-2. Run the setup cell to extract the project.
-3. Open `code/05_main_ensemble_training_and_testing.ipynb`.
-4. Run the notebook to prepare the data, train the final ensemble and evaluate it.
-5. Use `code/15_inference_demo.ipynb` to test predictions on new images.
-
-For model comparison and crop experiments, use:
-`code/04_model_and_crop_selection.ipynb`
+- [Model and crop selection](code/notebooks/04_model_and_crop_selection.ipynb) compares development configurations.
+- [Ensemble training and evaluation](code/notebooks/05_main_ensemble_training_and_testing.ipynb) trains the final model and measures holdout performance.
+- [Inference demo](code/notebooks/15_inference_demo.ipynb) shows automatic text cropping, style prediction, and calibrated confidence.
 
 ## Main Findings
 
@@ -76,5 +71,3 @@ Predictions below the confidence cutoff can be rejected rather than assigned a p
 - The evaluation uses 1,011 development images and a 240-image scored holdout.
 - The dataset contains six imbalanced classes.
 - Macro-F1 is the primary evaluation metric.
-
-For detailed methodology, experiment comparisons, implementation details and limitations, refer to `EXPERIMENTS.md` and the individual reports in `results/`.

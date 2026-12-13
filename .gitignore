@@ -10,7 +10,7 @@
 !results/explainability_final_ensemble/*.npz
 *.parquet
 *.zip
-crops/
+/crops/
 work/
 
 # secrets

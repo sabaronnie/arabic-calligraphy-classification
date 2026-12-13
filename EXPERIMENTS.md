@@ -154,11 +154,15 @@ coverage of DuwatBench; the stroke character is the signal being classified. Nob
 literature appears to have reported whether *training* on a merged Arabic calligraphy set helps,
 so this is a novel negative result.
 
-### 3.6 Repainted HICMA with CLIP-224 — pending, not run
-§3.5 was measured on the DINOv2-224 reference model only. `code/18_hicma_training_clip_member.ipynb`
-repeats hx_rp and hx_rp_dn with CLIP ViT-B/16 @224 on the same development folds (seeds 0-2), next to
-its own CLIP baseline. Results will go to `results/hicma-repaint-training-clip-results.md`, which does
-not exist yet.
+### 3.6 Repainted HICMA with CLIP-224
+
+CLIP ViT-B/16 at 224 px was evaluated on the same grouped development folds as §3.5 across seeds 0–2.
+The CLIP baseline reached 0.8274 mean macro-F1. Adding repainted Diwani, Naskh and Thuluth (`hx_rp`)
+scored 0.8130 (−0.0144, paired 95% CI [−0.0337, +0.0051]). Adding repainted Diwani and Naskh
+(`hx_rp_dn`) scored 0.8310 (+0.0036, paired 95% CI [−0.0111, +0.0194]). Both intervals include zero.
+With three-style repainting, pooled Naskh→Thuluth errors fell from 47 to 32 while Thuluth→Naskh
+errors rose from 43 to 65. The experiment evaluates the individual CLIP model in development cross-validation.
+Code `code/18_hicma_training_clip_member.ipynb` · results `results/hicma-repaint-training-clip-results.md`
 
 ---
 
@@ -517,6 +521,13 @@ board power was **30.1 W**. Timing and energy exclude loading and preprocessing.
 
 See `code/19_efficiency_memory_energy.ipynb`, `results/efficiency-memory-energy.md`,
 `results/efficiency-memory-energy.csv`, and `results/efficiency-memory-energy-repeats.csv`.
+
+### 9.15 Learning curve and label noise — pending, not run
+`code/20_learning_curve_label_noise.ipynb` uses the single DINOv2-224 reference model (not the final
+ensemble) on the development folds only (5-fold grouped CV, seed 0; holdout untouched). It trains on
+25, 50, 75 and 100% of each fold's training images (groups kept whole, nested, drawn style by style),
+and with 0, 10 and 20% of training labels flipped to another style, scored on clean test labels.
+Results will go to `results/learning-curve-label-noise-results.md` and `.csv`, which do not exist yet.
 
 ---
 

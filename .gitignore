@@ -6,6 +6,8 @@
 *.pth
 *.npy
 *.npz
+# small explainability map files (about 1.7 MB in total) are kept
+!results/explainability_final_ensemble/*.npz
 *.parquet
 *.zip
 crops/

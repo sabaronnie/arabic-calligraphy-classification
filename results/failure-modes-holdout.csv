@@ -1,0 +1,17 @@
+image_id,failure_mode,what_is_in_the_image,true,predicted,confidence,seeds_wrong_of_3,calibrated_confidence,would_abstain,clip_alone,dino448_alone
+2_95.jpg,Artistic composition or painted background,"two painted canvases in one crop, very busy",Diwani,Thuluth,0.98,3,0.93,False,Thuluth,Thuluth
+6_349.jpg,Artistic composition or painted background,words stacked diagonally into one shape,Diwani,Thuluth,0.94,3,0.89,False,Diwani,Thuluth
+7_811.jpg,Artistic composition or painted background,title drawn inside a cracked-stone illustration,Diwani,Thuluth,0.96,3,0.91,False,Thuluth,Thuluth
+6_335.jpg,Artistic composition or painted background,long sweeping letters on a textured panel,Thuluth,Diwani,0.92,3,0.85,False,Diwani,Diwani
+7_864.jpg,Artistic composition or painted background,free-flowing letters over thick paint,Thuluth,Diwani,1.0,3,0.98,False,Diwani,Diwani
+ruq55.jpg,Close call: not all three seeds wrong,"photo of a hand writing, with a pen and English text",Ruq'ah,Diwani,0.48,1,0.42,True,Ruq'ah,Diwani
+6_495.jpg,Close call: not all three seeds wrong,"one word, gold on dark green",Thuluth,Diwani,0.78,2,0.69,True,Thuluth,Diwani
+7_826.jpg,Close call: not all three seeds wrong,small white chapter title,Thuluth,Naskh,0.64,2,0.6,True,Naskh,Thuluth
+6_724.jpg,Label looks doubtful,"labelled Nasta'liq; upright, heavily vowelled phrase",Nasta'liq,Thuluth,0.98,3,0.93,False,Thuluth,Thuluth
+6_535.jpg,Short word or name in large display lettering,"name in a round medallion, old grey photo",Diwani,Thuluth,0.83,3,0.75,False,Thuluth,Thuluth
+2_105.jpg,Short word or name in large display lettering,"two names, embroidered on quilted cloth",Naskh,Thuluth,0.95,3,0.88,False,Thuluth,Thuluth
+4_397.jpg,Short word or name in large display lettering,"one name, large",Naskh,Thuluth,0.99,3,0.97,False,Thuluth,Thuluth
+6_321.jpg,Short word or name in large display lettering,"one name, large, black on white",Naskh,Thuluth,0.82,3,0.76,False,Thuluth,Naskh
+6_360.jpg,Short word or name in large display lettering,short phrase as gold 3D letters,Naskh,Thuluth,0.79,3,0.71,True,Thuluth,Naskh
+7_829.jpg,Short word or name in large display lettering,one huge word on a painted landscape,Naskh,Thuluth,0.85,3,0.76,False,Diwani,Thuluth
+4_357.jpg,Short word or name in large display lettering,"one word, very heavy decorative strokes",Ruq'ah,Thuluth,0.76,3,0.64,True,Thuluth,Thuluth

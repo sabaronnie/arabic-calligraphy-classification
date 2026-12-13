@@ -1,12 +1,14 @@
 
 
 Start here: EXPERIMENTS.md indexes every experiment, its result, and where its code and numbers live.
+Status of the final model (CLIP 224 + DINOv2 448 ensemble) as of Dec 13: section 13 below.
 
 Folders
-- code/            Pipeline (prep.py, lib.py, ensemble_analysis.py, final.py) and the numbered notebooks 01-06,
+- code/            Pipeline (prep.py, lib.py, ensemble_analysis.py, final.py) and the numbered notebooks 01-13
+                   (01-06 data and training; 07-13 the Dec 13 checks of the final model, see section 13),
                    crop_fixer.html, and stage_scripts/ = runnable code extracted from the original Colab docs 02-05.
 - colab_docs/      The original Colab step documents colab_00 to colab_06 verbatim, plus notes for colab_07/08
-                   and the later code documents.
+                   and the later code documents (colab_09 to colab_14, explainability).
 - results/         One write-up per experiment. EXPERIMENTS.md says which belongs to what.
 - data/            Inputs and review artefacts: crop_fixes.json, manual_duplicates.csv, pixel_hashes.csv.
 - figures/         Confusion matrices, SHAP overlays and example sheets referenced from results/.
@@ -18,9 +20,15 @@ Order to rebuild from scratch on a Colab T4
 
 Caveats
 - Keep the Colab tab visible while jobs run. Upload the project zip to /content in Colab and run the setup cell, which unzips it to /content/arabic-calligraphy-classification and works from its root. Generated files go to work/ in the project folder, which is erased when the runtime is recycled; copy results out.
-- 04d (one-shot holdout run) and 05b (demo) are incomplete in the original documents: see the notes at the top of each file.
+- The two incomplete stage scripts (04d one-shot holdout run, 05b old demo) were deleted on Dec 13; the holdout run is `code/final.py` and the demo is `code/15_inference_demo.ipynb`.
 - The holdout was scored once on Dec 5; any new model scored on it is a second look.
-- Nothing for the final ensemble training on all dev images has been written yet.
+- The final ensemble training on all dev images and its holdout scoring are written and have been run
+  (code/05_main_ensemble_training_and_testing.ipynb, code/final.py).
+- Large files are not in git: `.gitignore` excludes `*.npy`, `*.npz`, `*.pt`, `*.zip` and `*.parquet`,
+  except the three small explainability map files in `results/explainability_final_ensemble/`. The raw
+  per-fold probability arrays of the model comparison are in `EECE693_Model_Comparison_Completed.zip`
+  (not committed); `results/model_comparison/predictions/*.csv` hold the same per-image information.
+  The embedding-map plots exist only inside `code/14_embedding_tsne_clip_dino448.ipynb` and on Drive.
 
 ---
 
@@ -32,7 +40,7 @@ This document explains everything that has been done, why, what the numbers mean
 
 ### 1. One-paragraph summary
 
-We classify images of Arabic calligraphy into six styles (Thuluth, Diwani, Naskh, Kufic, Ruq'ah, Nasta'liq) on DuwatBench. The earlier evaluation leaked near-duplicate images between train and test, so we rebuilt it: images that share a transcription, source or file hash are grouped, and every split keeps groups together (1,011 dev images, 241 locked holdout images). On that clean protocol, fine-tuning the last 4 blocks of DINOv2-base gives 0.841 macro-F1 on dev cross-validation and 0.861 on the holdout (CLIP ViT-B/16 gives 0.810 and 0.862). Over Dec 5-6 we tried to improve on that with augmentation, grayscale and contrast-normalised input, line-level crops, more blocks, more epochs, 448 px input and a larger model. None of the single-model changes beat the baseline with confidence. Ensembling CLIP with DINOv2 did: 0.869 to 0.878 macro-F1 on dev against 0.850 for the single baseline (same measure), with the improvement's confidence interval above zero on every variant. The ensemble has not been scored on the holdout. Report and slides are paused; crop fixes are awaited from you.
+We classify images of Arabic calligraphy into six styles (Thuluth, Diwani, Naskh, Kufic, Ruq'ah, Nasta'liq) on DuwatBench. The earlier evaluation leaked near-duplicate images between train and test, so we rebuilt it: images that share a transcription, source or file hash are grouped, and every split keeps groups together (1,011 dev images, 241 locked holdout images). On that clean protocol, fine-tuning the last 4 blocks of DINOv2-base gives 0.841 macro-F1 on dev cross-validation and 0.861 on the holdout (CLIP ViT-B/16 gives 0.810 and 0.862). Over Dec 5-6 we tried to improve on that with augmentation, grayscale and contrast-normalised input, line-level crops, more blocks, more epochs, 448 px input and a larger model. None of the single-model changes beat the baseline with confidence. Ensembling CLIP with DINOv2 did: 0.869 to 0.878 macro-F1 on dev against 0.850 for the single baseline (same measure), with the improvement's confidence interval above zero on every variant. (Status at Dec 6. The final ensemble was later scored on the holdout and checked in depth on Dec 13: see section 13.)
 
 ### 2. The problem and the data
 
@@ -94,6 +102,8 @@ Disclosed deviations: old test-set groups were not excluded from the new holdout
 | DINOv2-base frozen + LR | 0.714 | 0.800 | not scored | not scored |
 | HOG + LinearSVM | 0.405 | 0.539 | 0.398 | 0.552 |
 | Metadata random forest | 0.309 | 0.584 | 0.370 | 0.676 |
+
+This table is the Dec 5 single-model state; the final ensemble's numbers are in section 13.
 
 Dev numbers are the mean over 3 seeds x 5 grouped folds (mean of per-fold F1). Holdout numbers are the mean of 3 seeds trained on all dev images. The Dec 6 comparison tables below use a slightly different measure (pooled out-of-fold macro-F1 per seed, averaged over seeds), which gives 0.850 for the same baseline.
 
@@ -158,7 +168,7 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 
 ### 9. Tools built
 - **crop_fixer.html** (code/): a local page for correcting misformed crops. It auto-flags 184 suspect crops (93 high priority, 91 "maybe") using seven reasons: text may continue outside the crop, more text-like detail outside than inside, little detail inside, very wide, very tall, tiny crop with whole image used, annotation box outside the image. You correct crops and export `crop_fixes.json` (image id to [x0, y0, x1, y1]); apply it with `stage_arrays(res, overrides=...)` in `prep.py`. Not yet tested against the real dataset API from the sandbox.
-- **Demo** (colab_05 section 14): Gradio app, abstains below calibrated confidence 0.76.
+- **Demo** (colab_05 section 14): Gradio app for the old single DINOv2 model, abstains below calibrated confidence 0.76. The demo for the final ensemble is `code/15_inference_demo.ipynb` (CRAFT crop, ensemble, calibrated confidence, abstain); it has not been run yet and fits its calibration on holdout images, which must be changed to the dev-fitted values in section 13 first.
 - **Spreadsheet artifact** from earlier in the project (not updated since Dec 6).
 
 ### 10. Problems met and how they were fixed
@@ -169,6 +179,8 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 - **Newer transformers:** CLIPModel.get_image_features returns an object; use the vision model's pooler output and projection.
 
 ### 11. What is left (in order)
+*Status Dec 13: this list is the Dec 6-10 plan. Items 1-4, 10 and 12 are done; what is left now is in section 13.*
+
 1. [DONE] You finish reviewing flagged crops and send `crop_fixes.json`.
 2. [DONE] **Validate `crop_fixes.json` before using it (A5).** Check that every image id exists, every box lies inside its image with x0 < x1 and y0 < y1, and no id appears twice. Count how many fixes fall in dev and how many in the holdout, and record both counts. (crop_fixer.html has not been tested against the real dataset API; see section 9.)
    *Status Dec 9:* `crop_fixes.json` received (184 flagged crops reviewed, 35 edited). File-level checks pass: boxes in order, inside the stated image size, at least 8 px, no duplicates. One edit (naskh38.jpg) has a mixed label and is outside the 1,252-image study, so it is skipped. Checks that need the dataset (ids, image sizes, row index, dev/holdout membership) run in `code/04_model_and_crop_selection.ipynb`, cell 2.
@@ -182,10 +194,10 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 8. Confirm the final ensemble members (leading choice: CLIP 224 + DINOv2 448, optionally + DINOv2 8 blocks), using steps 5-7.
 9. **Lock the final choice before the second look (A1).** Write a short `final_choice.md`: ensemble members, seeds, combining rule and weights, crop version used for the holdout (with or without fixes), and the metrics to be reported. Commit it to git before any holdout scoring; the commit time is the proof that the choice came first.
 10. [DONE] Write and run the final-training cell (all 1,011 dev images, 3 seeds); score the holdout without 5_124.jpg (240 images, `lib.data()['hom']`) exactly as locked in step 9 and label it the second look.
-11. [REMOVE] **Finish the incomplete scripts (D2).** Replace `stage_scripts/04d_holdout_run_SPECIFICATION_ONLY.py` with the script that actually ran in step 10, and complete `05b_demo_app_PARTIAL.py` so the demo serves the final ensemble.
+11. [DONE] **Finish the incomplete scripts (D2).** Done by deleting them on Dec 13: the holdout run is `code/final.py`, the demo for the final ensemble is `code/15_inference_demo.ipynb` (not run yet).
 12. [DONE] Back up outputs before the next recycle (Drive needs an approval click from you in Colab).
 13. Restart report and slides once the final number exists.
-14. Remove anything unused in stage_scripts ?
+14. [DONE] Remove anything unused in stage_scripts (the other nine scripts are complete and kept).
 
 Optional: whole-image + line-crop feature fusion; line crops at 448 px; label review of the 73 persistent errors; more seeds per ensemble member; test-time augmentation; class-prior adjustment for macro-F1; a third model family (SigLIP or EVA-CLIP); LoRA or layer-wise learning rates; extra calligraphy data if licences allow. Hyperparameter tuning with Optuna was postponed by you.
 
@@ -213,3 +225,45 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | colab_docs/colab_11_..., explainability-code.md, naskh-explainability-code.md | Later code documents (HICMA repaint, explainability) |
 | results/ | One write-up per experiment; see EXPERIMENTS.md for the map |
 | figures/ | Confusion matrices and SHAP overlay sheets referenced from results/ |
+| code/15_inference_demo.ipynb | Demo of the final ensemble on new images (not run yet) |
+| results/failure-modes-holdout.md, results/failure-modes-holdout.csv, figures/failure_modes_holdout.png | The 16 holdout errors grouped by failure mode |
+| code/07_background_removal_audit.ipynb | Otsu thresholding audit of all crops |
+| code/08_robustness_grid.ipynb, code/08_robustness_grid_run.ipynb, code/robustness_grid.py | Blur, JPEG, contrast and noise grid on the holdout |
+| code/09_blur_aug_second_look.ipynb, code/09_blur_aug_second_look_run.ipynb, code/blur_aug_second_look.py | Blur-augmented retraining, descriptive second look |
+| code/10_dec13_model_comparison_completed.ipynb | Ensemble against its members, CNNs and other seeds (executed) |
+| code/11_dec13_explainability_run_executed.ipynb | Explainers, input edits, ensemble disagreement and the Naskh case study on the final ensemble (executed) |
+| code/14_embedding_tsne_clip_dino448.ipynb | Embedding map and silhouette scores of the final ensemble (executed) |
+| code/12_class_imbalance_run.ipynb | Four imbalance treatments on the final recipe |
+| code/13_calibration_final_ensemble.ipynb | Development-fitted temperature scaling and abstain cutoff (executed) |
+| results/explainability_final_ensemble/, results/model_comparison/ | CSV outputs and per-image predictions of the two notebooks above |
+| results/calibration-results.md, model-comparison-results.md, robustness-grid-results.md, blur-aug-second-look-results.md, class-imbalance-results.md, bg-removal-audit-results.md | Dec 13 write-ups |
+
+---
+
+### 13. Dec 13 update: the final model, checked
+
+**The final model** is CLIP ViT-B/16 @224 + DINOv2-base @448, three seeds each, six checkpoints averaged by log-probability, trained on all 1,011 development images.
+
+**Headline numbers**
+- 0.876 macro-F1 in 5-fold grouped cross-validation on the development set (mean of three seeds).
+- 0.907 macro-F1 on the 240 scored holdout images (mean of three per-seed scores; 95% interval 0.860 to 0.946), and 0.921 with the six checkpoints averaged first. The holdout is a second look; nothing was tuned or selected on it.
+- The 0.74 in the progress report is on an older split and cannot be compared with these.
+
+**What was added on Dec 13** (full results and numbers in EXPERIMENTS.md section 9)
+1. Model comparison: the ensemble beats CLIP, DINOv2-224 and the CNNs with intervals clear of zero. With the seeds merged it cannot be separated from DINOv2-448 alone.
+2. Calibration: temperature fitted on development only (T 1.3553, answer cutoff 0.7686). Clear gain on development, not significant on the holdout. This is the calibration to use in the report and the demo.
+3. Robustness grid: only strong blur hurts. A blur-augmented retraining fixes most of it at a small, not significant cost on clean images; the final model was not changed.
+4. Class imbalance: no detectable difference between balanced sampling, no treatment, class-weighted loss and focal loss (one seed).
+5. Background-removal audit: Otsu damages 22.7% of crops, which supports not binarising.
+6. Explainability on the final ensemble: SHAP, LIME and Grad-CAM compared, holdout SHAP on every image, input edits, and ensemble disagreement. The model reads letter shapes; padding and colour matter little.
+7. Naskh case study on the final ensemble: 61 of 84 development Naskh images read correctly; 12 of the 14 earlier-flagged images are still wrong.
+8. Embedding map: silhouette 0.020 before fine-tuning and 0.198 after; Naskh and Diwani overlap Thuluth most.
+9. Failure modes: the 16 holdout errors grouped by eye (short display-lettering words 7, artistic or painted layouts 5, seeds disagreeing 3, doubtful label 1); descriptive, one reviewer.
+
+**What is left**
+- HICMA as an external test set and the Muharaf abstention check (not started).
+- Run `code/15_inference_demo.ipynb` after switching it to the development-fitted calibration.
+- Ethics and cultural-heritage section, final report, presentation.
+- Housekeeping: merging `main` into the teammates' branches.
+
+**To state in the report:** the holdout was looked at several times after the one-shot score; the ensemble versus DINOv2-448 caveat; how the CNN learning rate of 1e-4 was chosen (not recorded); the Naskh study used one seed pair; the calibration gain is not significant on the holdout; the imbalance comparison is one seed.

@@ -1,0 +1,7 @@
+arm,member,macroF1
+untreated,clip_224,0.8312
+untreated,dinov2_448,0.8666
+class_weighted,clip_224,0.8343
+class_weighted,dinov2_448,0.8605
+focal,clip_224,0.8371
+focal,dinov2_448,0.8575

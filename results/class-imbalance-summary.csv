@@ -1,0 +1,5 @@
+arm,macroF1,accuracy,balanced_accuracy,diff_vs_baseline,ci_lo,ci_hi
+balanced_sampling,0.8824,0.9001,0.8585,,,
+untreated,0.8884,0.906,0.8592,0.006,-0.0111,0.0236
+class_weighted,0.8729,0.8961,0.8552,-0.0096,-0.0282,0.0097
+focal,0.8748,0.8961,0.8407,-0.0077,-0.025,0.0089

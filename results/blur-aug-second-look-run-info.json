@@ -1,0 +1,72 @@
+{
+ "date": "2026-12-13 03:33",
+ "label": "DESCRIPTIVE SECOND LOOK at the holdout; the final model is not replaced",
+ "n_scored": 240,
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "blur_aug": {
+  "p": 0.5,
+  "sigma_min": 0.5,
+  "sigma_max": 4.0,
+  "units": "px of a 224 input, doubled at 448"
+ },
+ "train_seconds": {
+  "c224_b4_s0": 41.12356972694397,
+  "d448_b4_s0": 279.8176965713501,
+  "c224_b4_s1": 47.77807903289795,
+  "d448_b4_s1": 282.4762029647827,
+  "c224_b4_s2": 48.55592465400696,
+  "d448_b4_s2": 283.8408749103546
+ },
+ "torch": "2.14.1+cu130",
+ "gpu": "Tesla T4",
+ "clean_agreement_current": {
+  "c224_b4_s0": 1.0,
+  "c224_b4_s1": 1.0,
+  "c224_b4_s2": 1.0,
+  "d448_b4_s0": 1.0,
+  "d448_b4_s1": 1.0,
+  "d448_b4_s2": 1.0
+ },
+ "clean_maxdiff_current": {
+  "c224_b4_s0": 0.0051460862159729,
+  "c224_b4_s1": 0.004574567079544067,
+  "c224_b4_s2": 0.004855483770370483,
+  "d448_b4_s0": 0.0027377307415008545,
+  "d448_b4_s1": 0.0032148361206054688,
+  "d448_b4_s2": 0.002921879291534424
+ },
+ "configs": {
+  "c224_b4": {
+   "name": "c224_b4",
+   "arr": "img224",
+   "nblk": 4,
+   "ep": 8,
+   "bs": 32,
+   "aug": "light",
+   "model": "clip"
+  },
+  "d448_b4": {
+   "name": "d448_b4",
+   "arr": "img448",
+   "nblk": 4,
+   "ep": 8,
+   "bs": 16,
+   "aug": "light"
+  }
+ },
+ "classes": [
+  "Diwani",
+  "Kufic",
+  "Naskh",
+  "Nasta'liq",
+  "Ruq'ah",
+  "Thuluth"
+ ],
+ "bootstrap_resamples": 1000,
+ "noise_seed_base": 7000,
+ "note": "clean and blur: seeds 0-2; jpeg, contrast, noise: seed 0 only"
+}

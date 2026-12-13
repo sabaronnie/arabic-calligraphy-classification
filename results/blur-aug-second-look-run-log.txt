@@ -1,0 +1,206 @@
+
+fetched crop_fixes.json
+
+torch 2.14.1+cu130 | cuda True | Tesla T4
+Drive -> /content/drive/MyDrive/EECE693_blur_aug_second_look
+603M	fe.zip
+
+weights dir: /content/dl/fe/weights | files: ['c224_b4_s0.pt', 'c224_b4_s1.pt', 'c224_b4_s2.pt', 'd224_b8_s0.pt', 'd224_b8_s1.pt', 'd224_b8_s2.pt', 'd448_b4_s0.pt', 'd448_b4_s1.pt', 'd448_b4_s2.pt']
+top level: ['MODEL_CARD.md', 'confusion', 'holdout_ids.csv', 'holdout_metrics.csv', 'holdout_summary.json', 'probs', 'weights']
+/usr/local/lib/python3.13/dist-packages/PIL/Image.py:1134: UserWarning: Palette images with Transparency expressed in bytes should be converted to RGBA images
+  warnings.warn(
+arrays: dev (1011, 224, 224, 3) (1011, 448, 448, 3) | holdout (241, 224, 224, 3) | crop fixes used: 34 | dev per style [197, 63, 84, 47, 60, 560] | 65 s
+blur_aug vs scipy (sigma 2, 224): max abs diff 0.00000
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+configs of the saved models: {'c224_b4': {'name': 'c224_b4', 'arr': 'img224', 'nblk': 4, 'ep': 8, 'bs': 32, 'aug': 'light', 'model': 'clip'}, 'd448_b4': {'name': 'd448_b4', 'arr': 'img448', 'nblk': 4, 'ep': 8, 'bs': 16, 'aug': 'light'}}
+clean check, argmax agreement with the saved holdout probabilities: {'c224_b4_s0': 1.0, 'c224_b4_s1': 1.0, 'c224_b4_s2': 1.0, 'd448_b4_s0': 1.0, 'd448_b4_s1': 1.0, 'd448_b4_s2': 1.0}
+max abs probability difference: {'c224_b4_s0': 0.0051, 'c224_b4_s1': 0.0046, 'c224_b4_s2': 0.0049, 'd448_b4_s0': 0.0027, 'd448_b4_s1': 0.0032, 'd448_b4_s2': 0.0029}
+scored holdout images 240 | per style {'Diwani': 27, 'Kufic': 17, 'Naskh': 19, "Nasta'liq": 17, "Ruq'ah": 15, 'Thuluth': 145}
+clean and blur inputs ready | 55 s
+training c224_b4 seed 0 with blur augmentation (0.5, 0.5, 4.0)
+
+/content/run.py:161: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  if sched.last_epoch < steps - 1: sched.step()
+/content/run.py:162: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  tl += float(loss) * len(b)
+   epoch 1/8 train loss 1.620
+   epoch 2/8 train loss 0.675
+   epoch 3/8 train loss 0.346
+   epoch 4/8 train loss 0.230
+   epoch 5/8 train loss 0.174
+   epoch 6/8 train loss 0.121
+   epoch 7/8 train loss 0.101
+   epoch 8/8 train loss 0.106
+   saved /content/work/blur_aug/weights/c224_b4_blurp0.5_s0.pt | 55 MB | 41 s
+
+   reload check: argmax agreement 1.000 | clean holdout macro-F1 0.841
+training d448_b4 seed 0 with blur augmentation (0.5, 0.5, 4.0)
+
+/content/run.py:161: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  if sched.last_epoch < steps - 1: sched.step()
+   epoch 1/8 train loss 1.362
+   epoch 2/8 train loss 0.470
+   epoch 3/8 train loss 0.248
+   epoch 4/8 train loss 0.158
+   epoch 5/8 train loss 0.123
+   epoch 6/8 train loss 0.050
+   epoch 7/8 train loss 0.042
+   epoch 8/8 train loss 0.042
+   saved /content/work/blur_aug/weights/d448_b4_blurp0.5_s0.pt | 54 MB | 280 s
+
+   reload check: argmax agreement 1.000 | clean holdout macro-F1 0.862
+seed 0 done and saved (weights + holdout log-probs to Drive). macro-F1 current -> blurAug, clean / blur 1 2 3 4 6:
+   CLIP224          cur 0.848 0.845 0.760 0.610 0.536 0.348 | new 0.841 0.836 0.807 0.766 0.712 0.542
+   DINO448          cur 0.864 0.859 0.827 0.725 0.655 0.472 | new 0.862 0.858 0.902 0.875 0.769 0.686
+   CLIP224+DINO448  cur 0.901 0.908 0.859 0.733 0.683 0.541 | new 0.897 0.892 0.876 0.855 0.796 0.718
+training c224_b4 seed 1 with blur augmentation (0.5, 0.5, 4.0)
+
+   epoch 1/8 train loss 1.577
+   epoch 2/8 train loss 0.616
+   epoch 3/8 train loss 0.281
+   epoch 4/8 train loss 0.234
+   epoch 5/8 train loss 0.130
+   epoch 6/8 train loss 0.104
+   epoch 7/8 train loss 0.114
+   epoch 8/8 train loss 0.076
+   saved /content/work/blur_aug/weights/c224_b4_blurp0.5_s1.pt | 55 MB | 48 s
+
+   reload check: argmax agreement 1.000 | clean holdout macro-F1 0.868
+training d448_b4 seed 1 with blur augmentation (0.5, 0.5, 4.0)
+
+/content/run.py:161: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  if sched.last_epoch < steps - 1: sched.step()
+   epoch 1/8 train loss 1.305
+   epoch 2/8 train loss 0.496
+   epoch 3/8 train loss 0.259
+   epoch 4/8 train loss 0.178
+   epoch 5/8 train loss 0.165
+   epoch 6/8 train loss 0.060
+   epoch 7/8 train loss 0.063
+   epoch 8/8 train loss 0.060
+   saved /content/work/blur_aug/weights/d448_b4_blurp0.5_s1.pt | 54 MB | 283 s
+
+   reload check: argmax agreement 1.000 | clean holdout macro-F1 0.891
+seed 1 done and saved (weights + holdout log-probs to Drive). macro-F1 current -> blurAug, clean / blur 1 2 3 4 6:
+   CLIP224          cur 0.893 0.878 0.749 0.579 0.496 0.257 | new 0.868 0.876 0.824 0.734 0.710 0.571
+   DINO448          cur 0.887 0.876 0.814 0.717 0.574 0.376 | new 0.891 0.904 0.870 0.829 0.753 0.629
+   CLIP224+DINO448  cur 0.918 0.913 0.841 0.691 0.580 0.343 | new 0.890 0.891 0.877 0.819 0.777 0.695
+training c224_b4 seed 2 with blur augmentation (0.5, 0.5, 4.0)
+
+   epoch 1/8 train loss 1.574
+   epoch 2/8 train loss 0.680
+   epoch 3/8 train loss 0.357
+   epoch 4/8 train loss 0.216
+   epoch 5/8 train loss 0.172
+   epoch 6/8 train loss 0.117
+   epoch 7/8 train loss 0.114
+   epoch 8/8 train loss 0.076
+   saved /content/work/blur_aug/weights/c224_b4_blurp0.5_s2.pt | 55 MB | 49 s
+
+   reload check: argmax agreement 1.000 | clean holdout macro-F1 0.857
+training d448_b4 seed 2 with blur augmentation (0.5, 0.5, 4.0)
+
+/content/run.py:161: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  if sched.last_epoch < steps - 1: sched.step()
+   epoch 1/8 train loss 1.281
+   epoch 2/8 train loss 0.395
+   epoch 3/8 train loss 0.319
+   epoch 4/8 train loss 0.165
+   epoch 5/8 train loss 0.127
+   epoch 6/8 train loss 0.089
+   epoch 7/8 train loss 0.050
+   epoch 8/8 train loss 0.031
+   saved /content/work/blur_aug/weights/d448_b4_blurp0.5_s2.pt | 54 MB | 284 s
+
+   reload check: argmax agreement 1.000 | clean holdout macro-F1 0.909
+seed 2 done and saved (weights + holdout log-probs to Drive). macro-F1 current -> blurAug, clean / blur 1 2 3 4 6:
+   CLIP224          cur 0.834 0.840 0.795 0.604 0.544 0.304 | new 0.857 0.873 0.839 0.783 0.693 0.575
+   DINO448          cur 0.870 0.888 0.844 0.732 0.624 0.356 | new 0.909 0.908 0.865 0.838 0.728 0.669
+   CLIP224+DINO448  cur 0.907 0.906 0.875 0.758 0.640 0.395 | new 0.907 0.911 0.871 0.834 0.791 0.696
+jpeg      90    done | 12 s
+jpeg      70    done | 23 s
+jpeg      50    done | 35 s
+jpeg      30    done | 47 s
+jpeg      10    done | 59 s
+contrast  0.7   done | 71 s
+contrast  0.5   done | 83 s
+contrast  0.3   done | 94 s
+contrast  0.2   done | 106 s
+contrast  0.1   done | 118 s
+noise     0.02  done | 133 s
+noise     0.05  done | 148 s
+noise     0.1   done | 163 s
+noise     0.2   done | 178 s
+noise     0.3   done | 193 s
+macro-F1 on the 240 scored holdout images. Per seed (s0 s1 s2) and mean of 3 seeds: current | blur-augmented | mean difference [95% group-bootstrap CI]
+CLIP224
+   clean     cur 0.848 0.893 0.834 mean 0.858 | new 0.841 0.868 0.857 mean 0.855 | -0.003 [-0.024, +0.017]
+   blur  1   cur 0.845 0.878 0.840 mean 0.854 | new 0.836 0.876 0.873 mean 0.862 | +0.008 [-0.018, +0.033]
+   blur  2   cur 0.760 0.749 0.795 mean 0.768 | new 0.807 0.824 0.839 mean 0.823 | +0.056 [+0.008, +0.109]
+   blur  3   cur 0.610 0.579 0.604 mean 0.598 | new 0.766 0.734 0.783 mean 0.761 | +0.163 [+0.100, +0.228]
+   blur  4   cur 0.536 0.496 0.544 mean 0.525 | new 0.712 0.710 0.693 mean 0.705 | +0.180 [+0.114, +0.240]
+   blur  6   cur 0.348 0.257 0.304 mean 0.303 | new 0.542 0.571 0.575 mean 0.563 | +0.259 [+0.193, +0.322]
+DINO448
+   clean     cur 0.864 0.887 0.870 mean 0.874 | new 0.862 0.891 0.909 mean 0.887 | +0.014 [-0.012, +0.045]
+   blur  1   cur 0.859 0.876 0.888 mean 0.874 | new 0.858 0.904 0.908 mean 0.890 | +0.016 [-0.004, +0.037]
+   blur  2   cur 0.827 0.814 0.844 mean 0.828 | new 0.902 0.870 0.865 mean 0.879 | +0.050 [+0.008, +0.103]
+   blur  3   cur 0.725 0.717 0.732 mean 0.724 | new 0.875 0.829 0.838 mean 0.847 | +0.123 [+0.058, +0.198]
+   blur  4   cur 0.655 0.574 0.624 mean 0.618 | new 0.769 0.753 0.728 mean 0.750 | +0.132 [+0.064, +0.210]
+   blur  6   cur 0.472 0.376 0.356 mean 0.402 | new 0.686 0.629 0.669 mean 0.662 | +0.260 [+0.205, +0.321]
+CLIP224+DINO448
+   clean     cur 0.901 0.918 0.907 mean 0.909 | new 0.897 0.890 0.907 mean 0.898 | -0.011 [-0.038, +0.012]
+   blur  1   cur 0.908 0.913 0.906 mean 0.909 | new 0.892 0.891 0.911 mean 0.898 | -0.011 [-0.038, +0.008]
+   blur  2   cur 0.859 0.841 0.875 mean 0.858 | new 0.876 0.877 0.871 mean 0.875 | +0.017 [-0.024, +0.056]
+   blur  3   cur 0.733 0.691 0.758 mean 0.727 | new 0.855 0.819 0.834 mean 0.836 | +0.109 [+0.048, +0.172]
+   blur  4   cur 0.683 0.580 0.640 mean 0.634 | new 0.796 0.777 0.791 mean 0.788 | +0.154 [+0.091, +0.225]
+   blur  6   cur 0.541 0.343 0.395 mean 0.426 | new 0.718 0.695 0.696 mean 0.703 | +0.277 [+0.212, +0.342]
+other corruptions, seed 0, ensemble, current -> blur-augmented:
+  jpeg: 90 0.897->0.901 | 70 0.897->0.901 | 50 0.897->0.903 | 30 0.904->0.910 | 10 0.891->0.893
+  contrast: 0.7 0.890->0.898 | 0.5 0.894->0.887 | 0.3 0.888->0.876 | 0.2 0.888->0.887 | 0.1 0.894->0.883
+  noise: 0.02 0.877->0.895 | 0.05 0.875->0.894 | 0.1 0.889->0.896 | 0.2 0.865->0.883 | 0.3 0.820->0.861
+current  clean 0  recall: Diwani 0.83  Kufic 1.00  Naskh 0.70  Nasta'liq 0.94  Ruq'ah 0.89  Thuluth 0.96
+current  blur  3  recall: Diwani 0.68  Kufic 0.94  Naskh 0.77  Nasta'liq 0.63  Ruq'ah 0.53  Thuluth 0.87
+current  blur  6  recall: Diwani 0.56  Kufic 0.80  Naskh 0.84  Nasta'liq 0.31  Ruq'ah 0.24  Thuluth 0.32
+blurAug  clean 0  recall: Diwani 0.83  Kufic 1.00  Naskh 0.72  Nasta'liq 0.90  Ruq'ah 0.89  Thuluth 0.96
+blurAug  blur  3  recall: Diwani 0.73  Kufic 1.00  Naskh 0.70  Nasta'liq 0.78  Ruq'ah 0.78  Thuluth 0.94
+blurAug  blur  6  recall: Diwani 0.68  Kufic 0.78  Naskh 0.65  Nasta'liq 0.57  Ruq'ah 0.58  Thuluth 0.87
+.:
+total 1196
+drwxr-xr-x 3 root root   4096 Dec 13 03:33 .
+drwxr-xr-x 3 root root   4096 Dec 13 02:59 ..
+-rw-r--r-- 1 root root 718436 Dec 13 03:33 logp_all.npz
+-rw-r--r-- 1 root root 130514 Dec 13 03:16 logp_seed0.npz
+-rw-r--r-- 1 root root 130757 Dec 13 03:23 logp_seed1.npz
+-rw-r--r-- 1 root root 130567 Dec 13 03:30 logp_seed2.npz
+-rw-r--r-- 1 root root   1475 Dec 13 03:33 run_info.json
+-rw-r--r-- 1 root root   6892 Dec 13 03:33 second_look_paired_bootstrap.csv
+-rw-r--r-- 1 root root  72808 Dec 13 03:33 second_look_per_style.csv
+-rw-r--r-- 1 root root  11999 Dec 13 03:33 second_look_summary.csv
+drwxr-xr-x 2 root root   4096 Dec 13 03:29 weights
+
+weights:
+total 334928
+drwxr-xr-x 2 root root     4096 Dec 13 03:29 .
+drwxr-xr-x 3 root root     4096 Dec 13 03:33 ..
+-rw-r--r-- 1 root root 57529304 Dec 13 03:10 c224_b4_blurp0.5_s0.pt
+-rw-r--r-- 1 root root 57529304 Dec 13 03:17 c224_b4_blurp0.5_s1.pt
+-rw-r--r-- 1 root root 57529304 Dec 13 03:24 c224_b4_blurp0.5_s2.pt
+-rw-r--r-- 1 root root 56780887 Dec 13 03:15 d448_b4_blurp0.5_s0.pt
+-rw-r--r-- 1 root root 56780887 Dec 13 03:22 d448_b4_blurp0.5_s1.pt
+-rw-r--r-- 1 root root 56780887 Dec 13 03:29 d448_b4_blurp0.5_s2.pt
+
+total 1190
+drwx------ 3 root root   4096 Dec 13 03:33 .
+drwx------ 8 root root   4096 Dec 13 02:57 ..
+-rw------- 1 root root 718436 Dec 13 03:33 logp_all.npz
+-rw------- 1 root root 130514 Dec 13 03:33 logp_seed0.npz
+-rw------- 1 root root 130757 Dec 13 03:33 logp_seed1.npz
+-rw------- 1 root root 130567 Dec 13 03:33 logp_seed2.npz
+-rw------- 1 root root   1475 Dec 13 03:33 run_info.json
+-rw------- 1 root root   6892 Dec 13 03:33 second_look_paired_bootstrap.csv
+-rw------- 1 root root  72808 Dec 13 03:33 second_look_per_style.csv
+-rw------- 1 root root  11999 Dec 13 03:33 second_look_summary.csv
+drwx------ 2 root root   4096 Dec 13 03:33 weights
+

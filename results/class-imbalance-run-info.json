@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-13 05:13 UTC",
+ "gpu": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.24.1",
+ "manifest_sha256": "b318ae3d2c220987358feaa1957db62b890c2a8e17864d40b8c66ab0cda9d31f",
+ "crop_fixes_applied": 27,
+ "seed": 0,
+ "arms": [
+  "untreated",
+  "class_weighted",
+  "focal"
+ ],
+ "baseline_file": "/content/drive/MyDrive/dev_oof_per_image.csv",
+ "baseline_macroF1": 0.8824444293109691,
+ "bootstrap_resamples": 2000,
+ "sampler": "none: shuffled, each training image once per epoch",
+ "focal_gamma": 2,
+ "class_weights": "n_train / (6 * n_class), training folds only",
+ "holdout_scored": false
+}

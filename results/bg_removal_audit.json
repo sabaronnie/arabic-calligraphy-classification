@@ -1,0 +1,49 @@
+{
+ "n": 1252,
+ "ink_median": 0.19,
+ "ink_min": 0.023,
+ "ink_max": 0.5,
+ "ink_p90": 0.3912,
+ "n_over_damaged": 284,
+ "pct_over_damaged": 22.7,
+ "n_over_ruined": 113,
+ "n_polarity_flipped": 428,
+ "by_style": {
+  "Diwani": {
+   "n": 224,
+   "ink_median": 0.166,
+   "pct_destroyed": 20.5,
+   "n_flipped": 65
+  },
+  "Kufic": {
+   "n": 80,
+   "ink_median": 0.233,
+   "pct_destroyed": 35.0,
+   "n_flipped": 31
+  },
+  "Naskh": {
+   "n": 103,
+   "ink_median": 0.103,
+   "pct_destroyed": 5.8,
+   "n_flipped": 19
+  },
+  "Nasta'liq": {
+   "n": 64,
+   "ink_median": 0.119,
+   "pct_destroyed": 6.2,
+   "n_flipped": 10
+  },
+  "Ruq'ah": {
+   "n": 75,
+   "ink_median": 0.105,
+   "pct_destroyed": 5.3,
+   "n_flipped": 5
+  },
+  "Thuluth": {
+   "n": 706,
+   "ink_median": 0.214,
+   "pct_destroyed": 27.8,
+   "n_flipped": 298
+  }
+ }
+}

@@ -4,8 +4,8 @@ from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
 from sklearn.model_selection import StratifiedGroupKFold
 W = 'work'                                     # generated files (relative to the repo root)
-CROP_FIXES = 'crop-fix-experiment/crop_fixes.json'
-DUP_REVIEW = 'duplicate-review/manual_duplicates.csv'; DUP_HASHES = 'duplicate-review/pixel_hashes.csv'
+CROP_FIXES = 'data/crop_fixes.json'
+DUP_REVIEW = 'data/manual_duplicates.csv'; DUP_HASHES = 'data/pixel_hashes.csv'
 os.makedirs(W, exist_ok=True)
 PAD = (124, 116, 104)
 EXPECT = 'b318ae3d2c220987358feaa1957db62b890c2a8e17864d40b8c66ab0cda9d31f'

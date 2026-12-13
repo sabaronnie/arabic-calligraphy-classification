@@ -10,9 +10,9 @@ About 5 minutes. Progress in work/prep.log. Expected end state:
     single 1252 groups 564 largest 52 singletons 457; holdout 241; sha ... MATCH
     crop fixes: edits 35 | apply 34 (dev 27, holdout 7) | skip 1 | ERROR 0
     arrays done 1252, lines.csv rows 1801 (1595 line crops + 206 union crops)
-Crop fixes: read from crop-fix-experiment/crop_fixes.json; stage_arrays applies
+Crop fixes: read from data/crop_fixes.json; stage_arrays applies
 them by default. Without the file, or with stage_arrays(res, overrides={}), the original crops are used.
-Manual duplicate review: read from duplicate-review/manual_duplicates.csv and pixel_hashes.csv;
+Manual duplicate review: read from data/manual_duplicates.csv and pixel_hashes.csv;
 job_all runs manual_duplicates() after the split. It checks that the review's images are
 the pipeline's images (pixel hashes), checks the confirmed duplicate pairs against the frozen split and
 writes groups_manual.csv (used by lib.data() for the group bootstrap). It never changes the frozen split.
@@ -26,8 +26,8 @@ from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
 from sklearn.model_selection import StratifiedGroupKFold
 W = 'work'                                     # generated files (relative to the repo root)
-CROP_FIXES = 'crop-fix-experiment/crop_fixes.json'
-DUP_REVIEW = 'duplicate-review/manual_duplicates.csv'; DUP_HASHES = 'duplicate-review/pixel_hashes.csv'
+CROP_FIXES = 'data/crop_fixes.json'
+DUP_REVIEW = 'data/manual_duplicates.csv'; DUP_HASHES = 'data/pixel_hashes.csv'
 os.makedirs(W, exist_ok=True)
 exec(open('code/jobs.py').read(), globals())   # start(): background jobs; wait(): blocks until they have finished
 PAD = (124, 116, 104)
@@ -109,7 +109,7 @@ def pixel_digest(im):
 
 MANUAL_SAME = ('same_image', 'same_artwork')
 def manual_duplicates(path=None, hashes=None, verify_all=True):
-    """Apply the manual duplicate review (duplicate-review/manual_duplicates.csv, Nov 26, same dataset revision).
+    """Apply the manual duplicate review (data/manual_duplicates.csv, Nov 26, same dataset revision).
     1. Same pictures: recompute the review's pixel hash for every image (verify_all) or only the reviewed ones,
        from duwat.parquet, and compare with pixel_hashes.csv. A mismatch on a reviewed image raises.
     2. For each confirmed pair (same_image / same_artwork): is it already in one group, on the same side of the

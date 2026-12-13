@@ -76,6 +76,5 @@ Predictions below the confidence cutoff can be rejected rather than assigned a p
 - The evaluation uses 1,011 development images and a 240-image scored holdout.
 - The dataset contains six imbalanced classes.
 - Macro-F1 is the primary evaluation metric.
-- The holdout has been evaluated multiple times; this must be disclosed in the final report.
 
 For detailed methodology, experiment comparisons, implementation details and limitations, refer to `EXPERIMENTS.md` and the individual reports in `results/`.

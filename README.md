@@ -168,7 +168,7 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 
 ### 9. Tools built
 - **crop_fixer.html** (code/): a local page for correcting misformed crops. It auto-flags 184 suspect crops (93 high priority, 91 "maybe") using seven reasons: text may continue outside the crop, more text-like detail outside than inside, little detail inside, very wide, very tall, tiny crop with whole image used, annotation box outside the image. You correct crops and export `crop_fixes.json` (image id to [x0, y0, x1, y1]); apply it with `stage_arrays(res, overrides=...)` in `prep.py`. Not yet tested against the real dataset API from the sandbox.
-- **Demo** (colab_05 section 14): Gradio app for the old single DINOv2 model, abstains below calibrated confidence 0.76. The demo for the final ensemble is `code/15_inference_demo.ipynb` (CRAFT crop, ensemble, calibrated confidence, abstain); it has been run on Colab but fits its calibration on holdout images, so its numbers are holdout numbers (see EXPERIMENTS.md section 9.10).
+- **Demo** (colab_05 section 14): Gradio app for the old single DINOv2 model, abstains below calibrated confidence 0.76. The demo for the final ensemble is `code/15_inference_demo.ipynb` (CRAFT crop, ensemble, calibrated confidence, abstain); it has been run on Colab and reads its calibration (T 1.3553, cutoff 0.7686) from `results/calibration-summary.csv`, fitted on development data only (see EXPERIMENTS.md section 9.10).
 - **Spreadsheet artifact** from earlier in the project (not updated since Dec 6).
 
 ### 10. Problems met and how they were fixed
@@ -194,7 +194,7 @@ Reliable for ranking, moderately reliable as absolute values (about ±0.03 macro
 8. Confirm the final ensemble members (leading choice: CLIP 224 + DINOv2 448, optionally + DINOv2 8 blocks), using steps 5-7.
 9. **Lock the final choice before the second look (A1).** Write a short `final_choice.md`: ensemble members, seeds, combining rule and weights, crop version used for the holdout (with or without fixes), and the metrics to be reported. Commit it to git before any holdout scoring; the commit time is the proof that the choice came first.
 10. [DONE] Write and run the final-training cell (all 1,011 dev images, 3 seeds); score the holdout without 5_124.jpg (240 images, `lib.data()['hom']`) exactly as locked in step 9 and label it the second look.
-11. [DONE] **Finish the incomplete scripts (D2).** Done by deleting them on Dec 13: the holdout run is `code/final.py`, the demo for the final ensemble is `code/15_inference_demo.ipynb` (run on Colab, calibration fitted on the holdout).
+11. [DONE] **Finish the incomplete scripts (D2).** Done by deleting them on Dec 13: the holdout run is `code/final.py`, the demo for the final ensemble is `code/15_inference_demo.ipynb` (run on Colab, development-fitted calibration).
 12. [DONE] Back up outputs before the next recycle (Drive needs an approval click from you in Colab).
 13. Restart report and slides once the final number exists.
 14. [DONE] Remove anything unused in stage_scripts (the other nine scripts are complete and kept).
@@ -226,10 +226,12 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 | colab_docs/colab_11_..., explainability-code.md, naskh-explainability-code.md | Later code documents (HICMA repaint, explainability) |
 | results/ | One write-up per experiment; see EXPERIMENTS.md for the map |
 | figures/ | Confusion matrices and SHAP overlay sheets referenced from results/ |
-| code/15_inference_demo.ipynb | Demo of the final ensemble on new images (run on Colab; its calibration is fitted on the holdout) |
+| code/15_inference_demo.ipynb | Demo of the final ensemble on new images (run on Colab; uses the development-fitted calibration) |
 | code/16_hicma_external_evaluation.ipynb, code/hicma_external_eval.py | Final checkpoints scored on HICMA line images for the four shared styles (inference only) |
 | code/17_muharaf_external_evaluation.ipynb, code/muharaf_ood_eval.py | Final checkpoints scored on 22,092 Muharaf lines: confidence and predicted-style mix, no labels |
 | results/hicma-external-eval-results.md, results/hicma_external_eval/, figures/hicma_external_confusion_*.png | HICMA external results, tables, per-image predictions, confusion matrices |
+| code/18_hicma_training_clip_member.ipynb | Repainted HICMA as training data with CLIP-224 instead of DINOv2-224, development folds only (pending, not run; will write results/hicma-repaint-training-clip-results.md) |
+| code/19_efficiency_memory_energy.ipynb | Executed Tesla T4 inference memory and energy benchmark for report section V-H, with summary and repeat-level results in results/efficiency-memory-energy* |
 | results/muharaf-ood-eval-results.md, results/muharaf_ood_eval/ | Muharaf results; the per-line predictions are a gzipped CSV (pandas reads it directly) |
 | results/failure-modes-holdout.md, results/failure-modes-holdout.csv, figures/failure_modes_holdout.png | The 16 holdout errors grouped by failure mode |
 | code/07_background_removal_audit.ipynb | Otsu thresholding audit of all crops |
@@ -266,10 +268,9 @@ Optional: whole-image + line-crop feature fusion; line crops at 448 px; label re
 9. Failure modes: the 16 holdout errors grouped by eye (short display-lettering words 7, artistic or painted layouts 5, seeds disagreeing 3, doubtful label 1); descriptive, one reviewer.
 10. HICMA as an external test set (four shared styles, 4,692 lines after the overlap filter): final ensemble macro-F1 0.834, accuracy 0.855; Set1 0.941, Set3 (Naskh only) accuracy 0.960, Set2 (almost all Naskh) accuracy 0.642 with 524 of 1,473 Naskh lines called Thuluth. Source and style are confounded, so read the source rows.
 11. Muharaf (22,092 handwritten lines, no style labels, so no accuracy or F1): median confidence 0.80 against 0.997 on the DuwatBench holdout; predictions are 72.7% Naskh and 26.7% Ruq'ah. Lower confidence on unfamiliar material, not proof of out-of-domain detection.
-12. Inference demo run on Colab; its calibration was fitted on the holdout (T 1.32, cutoff 0.76), so its numbers are holdout numbers.
+12. Inference demo run on Colab with the development-fitted calibration (T 1.3553, cutoff 0.7686): on 225 holdout check images ECE 4.3% raw to 3.1% calibrated, answers 88% with 96.0% right; 13 of 15 demo images right.
 
 **What is left**
-- Re-run `code/15_inference_demo.ipynb` with the development-fitted calibration (T 1.3553, cutoff 0.7686), or say in the report that its calibration used the holdout.
 - Ethics and cultural-heritage section, final report, presentation.
 - Housekeeping: merging `main` into the teammates' branches.
 

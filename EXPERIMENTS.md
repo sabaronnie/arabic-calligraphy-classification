@@ -154,6 +154,12 @@ coverage of DuwatBench; the stroke character is the signal being classified. Nob
 literature appears to have reported whether *training* on a merged Arabic calligraphy set helps,
 so this is a novel negative result.
 
+### 3.6 Repainted HICMA with CLIP-224 — pending, not run
+§3.5 was measured on the DINOv2-224 reference model only. `code/18_hicma_training_clip_member.ipynb`
+repeats hx_rp and hx_rp_dn with CLIP ViT-B/16 @224 on the same development folds (seeds 0-2), next to
+its own CLIP baseline. Results will go to `results/hicma-repaint-training-clip-results.md`, which does
+not exist yet.
+
 ---
 
 ## 4. Post-hoc correction — rejected
@@ -456,17 +462,21 @@ Code `code/14_embedding_tsne_clip_dino448.ipynb` · the plots (`tsne_holdout_fro
 `features.npz` were saved to Drive (`MyDrive/EECE693_results/embeddings/`) and are inside the notebook
 outputs; they are not yet separate files in this repository.
 
-### 9.10 Inference demo — run on Colab (Dec 13), calibration fitted on the holdout
+### 9.10 Inference demo — run on Colab (Dec 13), development-fitted calibration
 `code/15_inference_demo.ipynb` takes any image through CRAFT text detection and automatic crop, the
-ensemble, a calibrated confidence, and an answer / warn / abstain decision. It was run on Colab
-(all 12 code cells executed). **It fits its own temperature and cutoff on 225 holdout images
-(cross-fitted), not the development-fitted values of §9.2 (T 1.3553, cutoff 0.7686)**: it found
-T 1.32 and a cutoff of 0.76, and on those 225 images the ensemble is 93.3% accurate, answers 89%
-of them and is right on 95.5% of its answers (ECE 4.3% raw, 3.4% calibrated). Those are holdout
-numbers and must not be quoted as clean results; in the report either say the demo's calibration
-used the holdout or re-run it with the development-fitted values. A check of the automatic crop on
-100 DuwatBench images outside the holdout gave a median overlap with the training crop of 0.59 (43%
-of images at 0.7 or more, 16% under 0.3), and 13 of the 100 crops were flagged. The demo also scores
+ensemble, a calibrated confidence, and an answer / warn / abstain decision. It was re-run on Colab
+on Dec 13 with all cells executed and the outputs saved in the notebook. **Its calibration is read
+from `results/calibration-summary.csv` (§9.2): temperature 1.3553 and answer cutoff 0.7686, both
+fitted on development data only; nothing is fitted on the holdout.** A check on 225 holdout images
+(the 240 minus the 15 demo images) gives accuracy 93.3%, ECE 4.3% raw and 3.1% calibrated, and the
+demo answers 88% of them with 96.0% of its answers right; the other 26 are warned or abstained, and 19
+of those are right. These are holdout second-look numbers (nothing was tuned on them). On the 15
+demo images the automatic crop is right on 13 (14 with the training crop): answer 10 (10 right),
+warn 3 (2 right), abstain 2 (1 right). On all 240 scored holdout images the ensemble gets macro-F1
+0.909 with the automatic crop and 0.921 with the training crop, and 32 automatic crops are flagged.
+A check of the automatic crop on 100 DuwatBench images outside the holdout gave a median overlap with
+the training crop of 0.59 (43% of images at 0.7 or more, 16% under 0.3), and 13 of the 100 crops were
+flagged. The demo also scores
 a few new images placed in a folder; those outputs are in the notebook only.
 
 ### 9.11 Failure modes of the 16 holdout errors (descriptive)
@@ -497,6 +507,17 @@ lines at or above confidence 0.76, predictions 72.7% Naskh and 26.7% Ruq'ah. Con
 maximum softmax, not the calibrated confidence of §9.2, and the 0.76 threshold is borrowed from the old
 demo; the result shows lower confidence on unfamiliar material, not that the model detects it.
 
+### 9.14 Inference memory and energy
+
+On Dec 13, the six-member CLIP-224 and DINOv2-448 ensemble architecture was benchmarked on a Tesla T4
+with fp16 autocast, using random inputs and fresh classification heads. Each batch size had three
+20-second measurement runs. Peak PyTorch allocation was **5,034 MB** at batch 64 and **3,288 MB**
+at batch 1. GPU board energy was **4.011 J/image** and **4.975 J/image**, respectively. Mean idle
+board power was **30.1 W**. Timing and energy exclude loading and preprocessing.
+
+See `code/19_efficiency_memory_energy.ipynb`, `results/efficiency-memory-energy.md`,
+`results/efficiency-memory-energy.csv`, and `results/efficiency-memory-energy-repeats.csv`.
+
 ---
 
 ## 10. Open items and things the report must state
@@ -504,8 +525,6 @@ demo; the result shows lower confidence on unfamiliar material, not that the mod
 **Not done**
 - Optional: a hand-labelled random sample of Muharaf lines, if an accuracy-style number is wanted
   (§9.13 has none).
-- Re-run the inference demo (§9.10) with the development-fitted calibration, or state in the report
-  that its calibration used the holdout.
 - Ethics and cultural-heritage section; final report; presentation.
 - Label-noise estimate. If pursued, review a **random** sample stratified by style, blind to the
   model's predictions, and report a disagreement rate. Do not relabel the model's errors and
@@ -522,8 +541,8 @@ demo; the result shows lower confidence on unfamiliar material, not that the mod
 - How the CNN backbone learning rate of 1e-4 was chosen is not recorded. State it, and confirm it was
   not chosen from holdout results.
 - The Naskh case study on the final ensemble used one seed pair of fold models (§9.8).
-- The calibration gain is clear on development and not significant on the holdout (§9.2). The demo's
-  own calibration was fitted on holdout images (§9.10).
+- The calibration gain is clear on development and not significant on the holdout (§9.2).  The demo uses the
+  same development-fitted calibration (§9.10).
 - The imbalance comparison is one seed (§9.5); the blur-trained models are a descriptive second look
   (§9.4).
 - SHAP and LIME are favoured by a deletion-based faithfulness test (§7.1, §9.7).

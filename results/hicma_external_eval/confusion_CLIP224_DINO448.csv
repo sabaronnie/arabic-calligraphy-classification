@@ -1,0 +1,7 @@
+,pred_Diwani,pred_Kufic,pred_Naskh,pred_Nasta'liq,pred_Ruq'ah,pred_Thuluth
+true_Diwani,194,0,16,0,0,8
+true_Kufic,0,5,0,0,0,0
+true_Naskh,11,2,3051,7,7,589
+true_Nasta'liq,0,0,0,0,0,0
+true_Ruq'ah,0,0,0,0,0,0
+true_Thuluth,10,0,31,1,0,760

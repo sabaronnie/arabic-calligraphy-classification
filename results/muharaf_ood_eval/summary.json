@@ -1,0 +1,198 @@
+{
+  "dataset": "aamijar/muharaf-public",
+  "dataset_fingerprint": "b6f832c03a924163",
+  "rows_available": 22092,
+  "rows_scored": 22092,
+  "sampling": "all rows",
+  "seed": 20261213,
+  "warning": "No style labels are supplied. These are confidence and prediction-distribution diagnostics only, not classification accuracy, calibrated OOD detection, or evidence of correct style predictions.",
+  "checkpoints": [
+    {
+      "member": "c224_b4",
+      "seed": 0,
+      "checkpoint": "work/final/weights/c224_b4_s0.pt"
+    },
+    {
+      "member": "c224_b4",
+      "seed": 1,
+      "checkpoint": "work/final/weights/c224_b4_s1.pt"
+    },
+    {
+      "member": "c224_b4",
+      "seed": 2,
+      "checkpoint": "work/final/weights/c224_b4_s2.pt"
+    },
+    {
+      "member": "d448_b4",
+      "seed": 0,
+      "checkpoint": "work/final/weights/d448_b4_s0.pt"
+    },
+    {
+      "member": "d448_b4",
+      "seed": 1,
+      "checkpoint": "work/final/weights/d448_b4_s1.pt"
+    },
+    {
+      "member": "d448_b4",
+      "seed": 2,
+      "checkpoint": "work/final/weights/d448_b4_s2.pt"
+    },
+    {
+      "member": "d224_b8",
+      "seed": 0,
+      "checkpoint": "work/final/weights/d224_b8_s0.pt"
+    },
+    {
+      "member": "d224_b8",
+      "seed": 1,
+      "checkpoint": "work/final/weights/d224_b8_s1.pt"
+    },
+    {
+      "member": "d224_b8",
+      "seed": 2,
+      "checkpoint": "work/final/weights/d224_b8_s2.pt"
+    }
+  ],
+  "models": [
+    {
+      "model": "c224_b4",
+      "n": 22092,
+      "predicted_style_mix": {
+        "Diwani": 83,
+        "Kufic": 344,
+        "Naskh": 12712,
+        "Nasta'liq": 362,
+        "Ruq'ah": 8525,
+        "Thuluth": 66
+      },
+      "confidence_median": 0.7526072263717651,
+      "confidence_q10_q90": [
+        0.49451389610767366,
+        0.9692903399467468
+      ],
+      "normalized_entropy_median": 0.418523989320894,
+      "fraction_confidence_ge_0_76": 0.4896795219989136,
+      "duwat_holdout_confidence_reference": {
+        "n": 240,
+        "confidence_median": 0.9895765781402588,
+        "confidence_q10_q90": [
+          0.759470683336258,
+          0.9963914394378662
+        ],
+        "normalized_entropy_median": 0.03818608105360621
+      }
+    },
+    {
+      "model": "d448_b4",
+      "n": 22092,
+      "predicted_style_mix": {
+        "Diwani": 70,
+        "Kufic": 3,
+        "Naskh": 16970,
+        "Nasta'liq": 23,
+        "Ruq'ah": 4976,
+        "Thuluth": 50
+      },
+      "confidence_median": 0.8721182346343994,
+      "confidence_q10_q90": [
+        0.5808165431022644,
+        0.9875757694244385
+      ],
+      "normalized_entropy_median": 0.23324943158642886,
+      "fraction_confidence_ge_0_76": 0.690068803186674,
+      "duwat_holdout_confidence_reference": {
+        "n": 240,
+        "confidence_median": 0.9985207915306091,
+        "confidence_q10_q90": [
+          0.8665191292762756,
+          0.999907660484314
+        ],
+        "normalized_entropy_median": 0.006726224283169871
+      }
+    },
+    {
+      "model": "d224_b8",
+      "n": 22092,
+      "predicted_style_mix": {
+        "Diwani": 131,
+        "Kufic": 18,
+        "Naskh": 16102,
+        "Nasta'liq": 106,
+        "Ruq'ah": 5672,
+        "Thuluth": 63
+      },
+      "confidence_median": 0.8704417943954468,
+      "confidence_q10_q90": [
+        0.5508327424526215,
+        0.9900068938732147
+      ],
+      "normalized_entropy_median": 0.2589067794091047,
+      "fraction_confidence_ge_0_76": 0.674633351439435,
+      "duwat_holdout_confidence_reference": {
+        "n": 240,
+        "confidence_median": 0.9985922574996948,
+        "confidence_q10_q90": [
+          0.8665839314460755,
+          0.9998826503753662
+        ],
+        "normalized_entropy_median": 0.006598473542250131
+      }
+    },
+    {
+      "model": "CLIP224+DINO448",
+      "n": 22092,
+      "predicted_style_mix": {
+        "Diwani": 68,
+        "Kufic": 10,
+        "Naskh": 16062,
+        "Nasta'liq": 19,
+        "Ruq'ah": 5890,
+        "Thuluth": 43
+      },
+      "confidence_median": 0.7998849749565125,
+      "confidence_q10_q90": [
+        0.5501729905605316,
+        0.9579897582530975
+      ],
+      "normalized_entropy_median": 0.3305470172305709,
+      "fraction_confidence_ge_0_76": 0.5736013036393265,
+      "duwat_holdout_confidence_reference": {
+        "n": 240,
+        "confidence_median": 0.9966048002243042,
+        "confidence_q10_q90": [
+          0.8286617040634155,
+          0.9993452548980712
+        ],
+        "normalized_entropy_median": 0.014076997695069749
+      }
+    },
+    {
+      "model": "CLIP224+DINO448+DINO224b8",
+      "n": 22092,
+      "predicted_style_mix": {
+        "Diwani": 71,
+        "Kufic": 7,
+        "Naskh": 16661,
+        "Nasta'liq": 5,
+        "Ruq'ah": 5303,
+        "Thuluth": 45
+      },
+      "confidence_median": 0.8187888264656067,
+      "confidence_q10_q90": [
+        0.5561075508594513,
+        0.9649384379386902
+      ],
+      "normalized_entropy_median": 0.31668468182215614,
+      "fraction_confidence_ge_0_76": 0.6146568893717183,
+      "duwat_holdout_confidence_reference": {
+        "n": 240,
+        "confidence_median": 0.9975777864456177,
+        "confidence_q10_q90": [
+          0.8505201697349549,
+          0.9996334314346313
+        ],
+        "normalized_entropy_median": 0.010521430911150334
+      }
+    }
+  ]
+}

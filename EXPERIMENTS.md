@@ -62,9 +62,33 @@ balanced sampling, no treatment, class-weighted loss and focal loss)
 
 ### 2.1 Config sweep — adopted
 Five configs: `base224`, `d224_b8`, `d224_ep15`, `d448_b4`, `c224_b4`.
-Code `claude/colab_07_rebuild_prep_and_experiment_lib_code.md`,
+Seed-0 gains for last 8 blocks, 15 epochs and 448 px did not hold on three seeds: all tie the
+baseline (0.850) within noise (8 blocks +0.003, 15 epochs -0.006, 448 px +0.005, CLIP alone
+-0.023). DINOv2-large was worse (0.775, seed 0). Every ensemble that contains CLIP gains about
++0.02 to +0.03 with the interval above zero; that is what led to §2.3.
+Code `code/lib.py` (config table), `claude/colab_07_rebuild_prep_and_experiment_lib_code.md`,
 `claude/colab_08_extra_configs_ensemble_and_colab_helpers_code.md` · results
-`claude/old_configs_rerun_results.md`, `claude/accuracy_experiments_results.md`
+`results/accuracy-experiments-results.md`, `claude/old_configs_rerun_results.md`
+
+### 2.1a Augmentation and input preprocessing — all tied
+The baseline trains with **light augmentation** (training images only, a fresh random draw each
+epoch): brightness, contrast and saturation scaled by 0.8-1.2; random grayscale (p 0.15); a 5x5
+blur (p 0.15); Gaussian noise sd 0.02 (p 0.15). No flips, rotations or other geometric changes,
+because calligraphy is directional. Exact transforms in README §6; code `light_aug` in `code/lib.py`.
+It adds variety, not new images (README §5.4).
+Then four alternatives were tested against it, 3 seeds, dev CV, paired group bootstrap:
+- Strong augmentation (random-resized crop, channel shuffle, inversion, stronger colour and gamma
+  jitter, more blur and noise): 0.850, difference 0.000 (-0.016 to +0.015). Tie.
+- Grayscale input at train and test: 0.856, +0.006 (-0.004 to +0.015). Tie.
+- Local contrast normalisation: 0.828, seed 0 only, not pursued.
+- Line-level crops (one crop per text line, at most 4 per image, log-probabilities averaged per
+  image): 0.839, -0.011 (-0.026 to +0.003); with a whole-text crop added 0.843, -0.007. Tie or worse.
+Nothing beat the light-augmentation baseline, so it stayed. Never tried: flips, rotations,
+perspective warps, pasting text onto new backgrounds, mixup/CutMix, test-time augmentation. The
+one augmentation that did change a result is the later blur-augmented retraining (§9.4).
+Code `code/lib.py` (`light_aug`, `strong_aug`, configs `strong224`, `gray224`),
+`code/lib_slim.py`, `colab_docs/colab_07_and_08_dec6_rebuild_and_extra_configs_notes.md` · results
+`results/accuracy-experiments-results.md` (README §5.2 has the summary table)
 
 ### 2.2 Crop fixes — rejected
 Do manually corrected union-box crops beat the automatic ones? All models tie, largest difference
@@ -259,9 +283,9 @@ Code `colab_docs/naskh-explainability-code.md` · results `results/naskh-explain
 
 ## 8. Sources investigated and not used
 
-- **Muharaf** — 1,644 pages, 36,311 lines, 19th-21st century, with transcriptions and writer tags
-  but no style labels; everyday handwriting rather than calligraphy. Usable only as an
-  out-of-domain abstention check. **Not run yet.**
+- **Muharaf** — 19th-21st century handwriting with transcriptions and writer tags but no style
+  labels; everyday handwriting rather than calligraphy. Usable only as an out-of-domain confidence
+  check, which was run on Dec 13 (§9.13): the public release scored has 22,092 line images.
 - **Khayyat & Elrefaei** — 2,653 images, 37 manuscript classes, six styles. Confirmed not
   publicly available.
 - **Calliar** — online stroke dataset; the alignment notebook's fitted transform came out as the
@@ -432,14 +456,18 @@ Code `code/14_embedding_tsne_clip_dino448.ipynb` · the plots (`tsne_holdout_fro
 `features.npz` were saved to Drive (`MyDrive/EECE693_results/embeddings/`) and are inside the notebook
 outputs; they are not yet separate files in this repository.
 
-### 9.10 Inference demo — written, not run
+### 9.10 Inference demo — run on Colab (Dec 13), calibration fitted on the holdout
 `code/15_inference_demo.ipynb` takes any image through CRAFT text detection and automatic crop, the
-ensemble, a calibrated confidence, and an answer / warn / abstain decision. No cell has been run in
-the repository copy, so there are no results. **It fits its own temperature and thresholds on 225
-holdout images (cross-fitted), not the development-fitted values of §9.2 (T 1.3553, cutoff 0.7686).**
-Before running it, switch it to the development-fitted values, or say in the report that the demo's
-calibration used the holdout. Its setup text refers to a `09_hicma_external_evaluation` notebook that
-is not in the repository.
+ensemble, a calibrated confidence, and an answer / warn / abstain decision. It was run on Colab
+(all 12 code cells executed). **It fits its own temperature and cutoff on 225 holdout images
+(cross-fitted), not the development-fitted values of §9.2 (T 1.3553, cutoff 0.7686)**: it found
+T 1.32 and a cutoff of 0.76, and on those 225 images the ensemble is 93.3% accurate, answers 89%
+of them and is right on 95.5% of its answers (ECE 4.3% raw, 3.4% calibrated). Those are holdout
+numbers and must not be quoted as clean results; in the report either say the demo's calibration
+used the holdout or re-run it with the development-fitted values. A check of the automatic crop on
+100 DuwatBench images outside the holdout gave a median overlap with the training crop of 0.59 (43%
+of images at 0.7 or more, 16% under 0.3), and 13 of the 100 crops were flagged. The demo also scores
+a few new images placed in a folder; those outputs are in the notebook only.
 
 ### 9.11 Failure modes of the 16 holdout errors (descriptive)
 Results `results/failure-modes-holdout.md`, per-error table `results/failure-modes-holdout.csv`, figure
@@ -449,14 +477,35 @@ disagreeing 3, label looks doubtful 1. 13 of 16 are wrong in all three seeds and
 The abstention column uses the merged-seed calibration (T 1.3258, cutoff 0.7528), not the per-seed one
 quoted in §9.2 as the report's calibration, so it catches 5 of 16 only under that choice.
 
+### 9.12 HICMA as an external test set — descriptive
+Code `code/16_hicma_external_evaluation.ipynb` (module `code/hicma_external_eval.py`) · results
+`results/hicma-external-eval-results.md`, tables and per-image predictions `results/hicma_external_eval/`,
+figures `figures/hicma_external_confusion_*.png`. The nine saved final checkpoints were scored on HICMA
+line images for the four styles shared with DuwatBench; nothing was trained, calibrated or selected on
+HICMA. After the duplicate and text-overlap filter 4,692 lines remain. Final ensemble: macro-F1 0.834
+(page-bootstrap interval 0.737 to 0.882), accuracy 0.855. By source: Set1 (all four styles) 0.941,
+Set3 (Naskh only) accuracy 0.960, Set2 (almost all Naskh) accuracy 0.642 with 524 of 1,473 Naskh lines
+called Thuluth. HICMA's source and style are confounded and only 5 Kufic images survive the filter, so
+read the source rows rather than the overall score.
+
+### 9.13 Muharaf out-of-domain confidence audit — descriptive, no accuracy
+Code `code/17_muharaf_external_evaluation.ipynb` (module `code/muharaf_ood_eval.py`) · results
+`results/muharaf-ood-eval-results.md`, `results/muharaf_ood_eval/` (per-line predictions as a gzipped CSV).
+All 22,092 public Muharaf line images were scored; there are no style labels, so no accuracy or F1.
+Final ensemble: median confidence 0.800 on Muharaf against 0.997 on the DuwatBench holdout, 57.4% of
+lines at or above confidence 0.76, predictions 72.7% Naskh and 26.7% Ruq'ah. Confidence is plain
+maximum softmax, not the calibrated confidence of §9.2, and the 0.76 threshold is borrowed from the old
+demo; the result shows lower confidence on unfamiliar material, not that the model detects it.
+
 ---
 
 ## 10. Open items and things the report must state
 
 **Not done**
-- HICMA as an external test set for the four shared styles, and the Muharaf out-of-domain abstention
-  check (§8). No code or results exist.
-- Run the inference demo (§9.10) after fixing its calibration source.
+- Optional: a hand-labelled random sample of Muharaf lines, if an accuracy-style number is wanted
+  (§9.13 has none).
+- Re-run the inference demo (§9.10) with the development-fitted calibration, or state in the report
+  that its calibration used the holdout.
 - Ethics and cultural-heritage section; final report; presentation.
 - Label-noise estimate. If pursued, review a **random** sample stratified by style, blind to the
   model's predictions, and report a disagreement rate. Do not relabel the model's errors and
@@ -483,7 +532,8 @@ quoted in §9.2 as the report's calibration, so it catches 5 of 16 only under th
 - `HANDOFF_EXPLANATION.md` was deleted from the root on Dec 13 (its content is in the README; it stays in git history).
 - Notebook numbering is now one number per experiment (a clean notebook and its executed `_run` copy
   share a number). The embedding map was renumbered `11_` to `14_` and the inference demo `07_` to
-  `15_` on Dec 13. The old root notebook `arabic_calligraphy_calibration.ipynb` was deleted (superseded
+  `15_` on Dec 13; the HICMA and Muharaf evaluations were added as `16_` and `17_` (they were
+  numbered `09_` and `10_` in Colab, which collided with existing notebooks). The old root notebook `arabic_calligraphy_calibration.ipynb` was deleted (superseded
   by `code/13_calibration_final_ensemble.ipynb`); duplicate root copies of the Naskh-Thuluth
   mislabel write-up and sheet were deleted (the copies in `results/` and `figures/` stay).
 - `colab_docs/` now includes `colab_09`, `colab_10`, `colab_13` and `colab_14` as well as the earlier

@@ -1,0 +1,10 @@
+member,seed,checkpoint,trained_on,config
+c224_b4,0,work/final/weights/c224_b4_s0.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 5",c224_b4
+c224_b4,1,work/final/weights/c224_b4_s1.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 1005",c224_b4
+c224_b4,2,work/final/weights/c224_b4_s2.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 2005",c224_b4
+d448_b4,0,work/final/weights/d448_b4_s0.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 5",d448_b4
+d448_b4,1,work/final/weights/d448_b4_s1.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 1005",d448_b4
+d448_b4,2,work/final/weights/d448_b4_s2.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 2005",d448_b4
+d224_b8,0,work/final/weights/d224_b8_s0.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 5",d224_b8
+d224_b8,1,work/final/weights/d224_b8_s1.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 1005",d224_b8
+d224_b8,2,work/final/weights/d224_b8_s2.pt,"all 1,011 DuwatBench dev images (frozen split sha b318ae3d...), seed 2005",d224_b8
